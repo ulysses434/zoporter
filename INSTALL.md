@@ -2,6 +2,9 @@
 
 ## Вариант A: одна машина, с готового бинаря (2 минуты)
 
+> С v0.3.0 основной путь — **контейнер** (Вариант A2). Голый демон остаётся
+> запасным для машин без docker/podman.
+
 1. Узнай архитектуру машины:
    ```sh
    uname -m
@@ -31,7 +34,32 @@
    systemctl status zoporter                    # состояние сервиса
    ```
 
+## Вариант A2: контейнер (рекомендуется)
+
+1. На сборочной машине — образ для нужной архитектуры:
+   ```sh
+   tools/make-image.sh aarch64-unknown-linux-musl zoporter:0.3.0
+   docker save -o zoporter.tar zoporter:0.3.0
+   ```
+
+2. Перенеси образ и скрипт, запусти установку:
+   ```sh
+   scp zoporter.tar deploy/install-container.sh user@machine:
+   ssh user@machine
+   sudo sh install-container.sh zoporter.tar opi     # роль: opi/server/mac
+   ```
+
+3. Скрипт сам: найдёт docker или podman, загрузит tar, сгенерирует
+   systemd-юнит (`--network=host`, bind `/` → `/host:ro`, флаг `--path-rootfs /host`),
+   включит автозапуск, выведет `build_info`. Сервис слушает порт **5500**.
+
+Проверка: `curl -s http://machine:5500/metrics | grep build_info` — в
+`board`/`ip` и метриках должны быть данные **хоста**, не контейнера.
+
 ## Вариант B: сразу весь парк
+
+> Тоже через контейнер: раскладка та же, что в Варианте A2, — `docker save` →
+> `scp` → `install-container.sh`, только в цикле по `boards.txt`.
 
 1. Пропиши машины в `boards.txt` (формат `user@host:архитектура`, арх: `aarch64|armv7|x86_64`):
    ```

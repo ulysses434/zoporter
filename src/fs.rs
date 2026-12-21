@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 use std::ffi::CString;
-use std::fs;
 
-use crate::util::{esc, metric, mtype, Ctx};
+use crate::util::{esc, host_path, metric, mtype, read_str, Ctx};
 
 extern "C" {
     fn statvfs(path: *const std::ffi::c_char, buf: *mut u8) -> i32;
@@ -22,9 +21,11 @@ fn is_real_fs(fs_type: &str) -> bool {
 
 /// Сколько раз точка монтирования встречается в mountinfo. Bind-mount'ы
 /// docker'а дают десятки одинаковых mountpoint'ов — берём только одиночные.
+/// Читаем от имени pid 1: в контейнере с --path-rootfs это mountns хоста,
+/// на голом железе совпадает с /proc/self.
 fn mount_counts() -> BTreeMap<String, usize> {
     let mut counts = BTreeMap::new();
-    for line in fs::read_to_string("/proc/self/mountinfo").unwrap_or_default().lines() {
+    for line in read_str("/proc/1/mountinfo").unwrap_or_default().lines() {
         // поля: id parent major:minor root mountpoint options ... - fstype source super
         if let Some(mp) = line.split_whitespace().nth(4) {
             *counts.entry(mp.to_string()).or_insert(0) += 1;
@@ -42,7 +43,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
     let mut buf = [0u8; 256];
     let mut rendered = String::new();
 
-    for line in fs::read_to_string("/proc/mounts").unwrap_or_default().lines() {
+    for line in read_str("/proc/1/mounts").unwrap_or_default().lines() {
         let f: Vec<&str> = line.split_whitespace().collect();
         if f.len() < 3 {
             continue;
@@ -51,7 +52,8 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
         if !is_real_fs(fstype) || mounts.get(mp).copied().unwrap_or(1) > 1 {
             continue;
         }
-        let Ok(c) = CString::new(mp) else { continue };
+        // Лейблы — хостовые пути, statvfs — по физическому пути внутри rootfs.
+        let Ok(c) = CString::new(host_path(mp)) else { continue };
         if unsafe { statvfs(c.as_ptr(), buf.as_mut_ptr()) } != 0 {
             continue;
         }

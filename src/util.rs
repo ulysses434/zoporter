@@ -1,7 +1,30 @@
 use std::fs;
+use std::sync::OnceLock;
+
+/// Корень файловой системы хоста: "" для процесса на хосте, "/host" в контейнере
+/// (v0.3.0, по образцу --path.rootfs у node_exporter).
+static ROOTFS: OnceLock<String> = OnceLock::new();
+
+pub fn set_rootfs(path: &str) {
+    let trimmed = path.trim_end_matches('/').to_string();
+    let _ = ROOTFS.set(trimmed);
+}
+
+pub fn rootfs() -> &'static str {
+    ROOTFS.get().map(String::as_str).unwrap_or("")
+}
+
+/// Физический путь для syscalls (statvfs): mountpoint хоста + префикс rootfs.
+pub fn host_path(path: &str) -> String {
+    format!("{}{}", rootfs(), path)
+}
+
+fn full(path: &str) -> String {
+    if rootfs().is_empty() { path.to_string() } else { host_path(path) }
+}
 
 pub fn read_str(path: &str) -> Option<String> {
-    fs::read_to_string(path).ok()
+    fs::read_to_string(full(path)).ok()
 }
 
 pub fn read_u64(path: &str) -> Option<u64> {
@@ -23,7 +46,7 @@ pub fn read_i64(path: &str) -> Option<i64> {
 }
 
 pub fn list_dir(path: &str) -> Vec<String> {
-    let mut v: Vec<String> = fs::read_dir(path)
+    let mut v: Vec<String> = fs::read_dir(full(path))
         .map(|rd| {
             rd.filter_map(|e| e.ok())
                 .filter_map(|e| e.file_name().into_string().ok())

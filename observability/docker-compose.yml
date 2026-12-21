@@ -1,4 +1,15 @@
 services:
+  zoporter:
+    image: zoporter:local
+    build:
+      context: ../deploy/docker
+    container_name: zt-zoporter
+    restart: unless-stopped
+    volumes:
+      - /:/host:ro,rslave
+    command: ["--path-rootfs", "/host", "--ip", "192.168.1.50", "--role", "dev-stand"]
+    ports: ["5500:5500"]
+
   victoria:
     image: victoriametrics/victoria-metrics:v1.110.0
     container_name: zt-victoria

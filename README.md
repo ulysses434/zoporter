@@ -66,22 +66,28 @@ zoporter --listen 0.0.0.0:5500 --interval-secs 1 --role opi --ip 192.168.1.42
 - `--instance` — метка instance (по умолчанию hostname)
 - `--ip` — IP хоста в инвентаре (`build_info{ip=...}`); `--role` — назначение (opi/server/mac)
 - `--label k=v` — дополнительная метка на все серии (повторяемо)
+- `--path-rootfs /host` — корень ФС хоста для `/proc` и `/sys`: режим контейнера
+  (как `--path.rootfs` у node_exporter). Без флага — обычный режим на хосте.
+  Нюансы реализованы честно: mounts/net/dev читаются от pid 1, hostname — из `/host/etc/hostname`.
 - `--once` — два тика с паузой 300 мс и печать в stdout
 
 `GET /metrics` — метрики, `GET /healthz` — ok, `GET /` — заглушка.
 
-## Развёртывание (Linux)
+## Развёртывание (Linux) — контейнер, не демон
 
 Кратко и по шагам — **[INSTALL.md](INSTALL.md)**.
 
 ```sh
-scp target/aarch64-unknown-linux-musl/release/zoporter opi5-0:
-ssh opi5-0 'sudo install -m755 zoporter /usr/local/bin/ && sudo cp zoporter.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now zoporter'
-# быстрая проверка перед systemd:
-ssh opi5-0 './zoporter --once | less'
+# образ (статик-musl на scratch, ~450 КБ вместе с образом):
+tools/make-image.sh aarch64-unknown-linux-musl zoporter:0.3.0
+docker save -o zoporter.tar zoporter:0.3.0 && scp zoporter.tar opi5-0:
+ssh opi5-0 'sudo sh install-container.sh zoporter.tar opi'
 ```
 
-`deploy/zoporter.service` — юнит с Nice=10, MemoryMax=64M, ProtectSystem=strict.
+`deploy/install-container.sh` сам определит docker/podman, загрузит образ, сгенерит
+systemd-юнит (`--network=host`, bind корня `/host:ro`) и включит сервис.
+Голый бинарь тоже работает (демон через `deploy/install-local.sh`) — запасной путь
+для машин без контейнерного рантайма; `--path-rootfs` там не нужен.
 
 ## vmagent
 

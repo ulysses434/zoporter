@@ -25,7 +25,9 @@ impl Net {
     }
 
     pub fn collect(&mut self, dt: Option<f64>, ctx: &Ctx, out: &mut String) -> bool {
-        let Some(f) = read_str("/proc/net/dev") else {
+        // /proc/net — магический симлинк на netns читающего процесса: в контейнере
+        // "net/dev" вернул бы veth контейнера. pid 1 = netns хоста (как и mounts в fs.rs).
+        let Some(f) = read_str("/proc/1/net/dev").or_else(|| read_str("/proc/net/dev")) else {
             return false;
         };
         let mut cur: BTreeMap<String, [u64; 16]> = BTreeMap::new();

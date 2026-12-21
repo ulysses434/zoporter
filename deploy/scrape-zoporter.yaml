@@ -8,8 +8,15 @@ scrape_configs:
   - job_name: zoporter
     scrape_interval: 1s
     scrape_timeout: 900ms
+    # Имя хоста из экспортёра важнее адреса таргета (единый instance в парке,
+    # особенно когда zoporter работает в контейнере).
+    metric_relabel_configs:
+      - source_labels: [exported_instance]
+        target_label: instance
+      - target_label: exported_instance
+        replacement: ""
     static_configs:
       - targets:
-          - 'opi5-0:5500'
+         - 'opi5-0:5500'
           # - 'opi-h3-1:5500'
           # - 'srv-x86:5500'

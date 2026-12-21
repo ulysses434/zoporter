@@ -18,6 +18,16 @@ pub fn board() -> String {
 }
 
 pub fn hostname() -> String {
+    // /proc/sys/kernel/hostname динамический (UTS): в контейнере вернёт id контейнера.
+    // С rootfs берём статическое имя хоста из /host/etc/hostname.
+    if !crate::util::rootfs().is_empty() {
+        if let Some(h) = read_str("/etc/hostname") {
+            let h = h.trim();
+            if !h.is_empty() {
+                return h.to_string();
+            }
+        }
+    }
     read_str("/proc/sys/kernel/hostname")
         .map(|s| s.trim().to_string())
         .unwrap_or_else(|| "unknown".to_string())

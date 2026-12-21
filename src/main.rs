@@ -24,6 +24,7 @@ struct Args {
     role: String,
     extra: Vec<(String, String)>,
     once: bool,
+    rootfs: String,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -35,6 +36,7 @@ fn parse_args() -> Result<Args, String> {
         role: String::new(),
         extra: Vec::new(),
         once: false,
+        rootfs: String::new(),
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -70,13 +72,16 @@ fn parse_args() -> Result<Args, String> {
                 a.extra.push((k.to_string(), v.to_string()));
             }
             "--once" => a.once = true,
+            "--path-rootfs" => {
+                a.rootfs = it.next().ok_or("--path-rootfs требует значение")?;
+            }
             "-h" | "--help" => {
                 println!(
                     "zoporter {} — лёгкий экспортёр метрик\n\
                      \n\
                      Usage: zoporter [--listen 0.0.0.0:5500] [--interval-secs 1]\n\
                             [--instance NAME] [--ip IP] [--role ROLE]\n\
-                            [--label k=v ...] [--once]\n\
+                            [--label k=v ...] [--path-rootfs /host] [--once]\n\
                      \n\
                      --listen         адрес HTTP /metrics (pull для vmagent)\n\
                      --interval-secs  период сбора, 1..60 (по умолчанию 1)\n\
@@ -84,6 +89,7 @@ fn parse_args() -> Result<Args, String> {
                      --ip             IP-адрес хоста (метка ip в build_info)\n\
                      --role           назначение хоста: opi, server, mac...\n\
                      --label k=v      дополнительная метка на все серии (повторяемо)\n\
+                     --path-rootfs    корень ФС хоста для /proc и /sys (контейнер: /host)\n\
                      --once           один снимок в stdout и выход (диагностика)",
                     env!("CARGO_PKG_VERSION")
                 );
@@ -100,6 +106,7 @@ fn main() {
         eprintln!("zoporter: {e}");
         std::process::exit(2);
     });
+    util::set_rootfs(&args.rootfs);
 
     let instance = if args.instance.is_empty() {
         util::esc(&info::hostname())

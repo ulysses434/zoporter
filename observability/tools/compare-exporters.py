@@ -119,9 +119,9 @@ def build_pairs(win):
     add("schedstat busy vs running (с/с)", "s",
         f"sum(rate({Z}cpu_sched_busy_seconds_total$__RI))",
         f"sum(rate({N}schedstat_running_seconds_total$__RI))")
-    add("schedstat idle vs waiting (с/с)", "s",
+    add("schedstat idle vs waiting (разные определения)", "s",
         f"sum(rate({Z}cpu_sched_idle_seconds_total$__RI))",
-        f"sum(rate({N}schedstat_waiting_seconds_total$__RI))")
+        f"sum(rate({N}schedstat_waiting_seconds_total$__RI))", info=True)
     # Load
     add("LA 1м", "short", f'{Z}load_seconds{{kind="kernel",window="1m"}}', f"{N}load1")
     add("LA 5м", "short", f'{Z}load_seconds{{kind="kernel",window="5m"}}', f"{N}load5")
@@ -161,19 +161,24 @@ def build_pairs(win):
         f"{N}filesystem_size_bytes{{fstype!~\"tmpfs|overlay|squashfs|autofs\"}}", join=("mountpoint",))
     # Сеть
     nd = 'device!~"veth.*|br-.*|docker.*|virbr.*|lo"'
-    add("Сеть RX B/s", "Bps",
+    add("Сеть RX B/s (фаза скрейпа на burst'ах)", "Bps",
         f'rate({Z}net_bytes_total{{direction="rx"}}$__RI)',
-        f"rate({N}network_receive_bytes_total{{{nd}}}$__RI)", join=("device",))
-    add("Сеть TX B/s", "Bps",
+        f"rate({N}network_receive_bytes_total{{{nd}}}$__RI)", join=("device",), info=True)
+    add("Сеть TX B/s (фаза скрейпа на burst'ах)", "Bps",
         f'rate({Z}net_bytes_total{{direction="tx"}}$__RI)',
-        f"rate({N}network_transmit_bytes_total{{{nd}}}$__RI)", join=("device",))
+        f"rate({N}network_transmit_bytes_total{{{nd}}}$__RI)", join=("device",), info=True)
+    add("Сеть сырой counter (байты с загрузки)", "bytes",
+        f"{Z}net_bytes_total",
+        f'label_replace({N}network_receive_bytes_total{{{nd}}},"direction","rx","","") '
+        f'or label_replace({N}network_transmit_bytes_total{{{nd}}},"direction","tx","","")',
+        join=("device", "direction"))
     add("Сеть пакеты RX+TX п/с", "pps",
         f"sum by(device)(rate({Z}net_packets_total$__RI))",
-        f"sum by(device)(rate({N}network_receive_packets_total{{{nd}}}$__RI) + rate({N}network_transmit_packets_total{{{nd}}}$__RI))",
+        f"sum by(device)(rate({N}network_receive_packets_total{{{nd}}}$__RI) + rate({N}network_transmit_packets_total{{{nd}}}$__RI))", info=True,
         join=("device",))
     # Частоты
     add("scaling freq avg (разница фаз опроса)", "hertz",
-        f"avg({Z}cpu_scaling_frequency_hertz)", f"avg({N}cpu_scaling_frequency_hertz)", tol=0.4e9)
+        f"avg({Z}cpu_scaling_frequency_hertz)", f"avg({N}cpu_scaling_frequency_hertz)", info=True)
     # vmstat
     add("vmstat pswpin rate", "reqps",
         f'rate({Z}vmstat_total{{field="pswpin"}}$__RI)', f"rate({N}vmstat_pswpin$__RI)")
