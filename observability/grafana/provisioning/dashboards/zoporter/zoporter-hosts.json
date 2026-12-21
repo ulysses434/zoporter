@@ -442,7 +442,7 @@
           },
           "expr": "label_replace(last_over_time(zporter_build_info{instance=~\"$instance\"}[5m]), \"__name__\", \"host_info\", \"instance\", \".+\")",
           "instant": true,
-          "format": "table"
+          "range": false
         },
         {
           "refId": "B",
@@ -452,7 +452,7 @@
           },
           "expr": "label_replace(max by (instance) (avg by (instance) (zporter_cpu_usage_pct)), \"__name__\", \"cpu_pct\", \"instance\", \".+\")",
           "instant": true,
-          "format": "table"
+          "range": false
         },
         {
           "refId": "C",
@@ -462,7 +462,7 @@
           },
           "expr": "label_replace(max by (instance) (1 - zporter_memory_bytes{kind=\"available\"} / on(instance) zporter_memory_bytes{kind=\"total\"}) * 100, \"__name__\", \"ram_pct\", \"instance\", \".+\")",
           "instant": true,
-          "format": "table"
+          "range": false
         },
         {
           "refId": "D",
@@ -472,7 +472,7 @@
           },
           "expr": "label_replace(max by (instance) (zporter_load_seconds{window=\"1m\", kind=\"kernel\"}), \"__name__\", \"la\", \"instance\", \".+\")",
           "instant": true,
-          "format": "table"
+          "range": false
         },
         {
           "refId": "E",
@@ -482,7 +482,7 @@
           },
           "expr": "label_replace(max by (instance) (zporter_filesystem_used_ratio{mountpoint=\"/\"}) * 100, \"__name__\", \"disk_pct\", \"instance\", \".+\")",
           "instant": true,
-          "format": "table"
+          "range": false
         },
         {
           "refId": "F",
@@ -492,7 +492,7 @@
           },
           "expr": "label_replace(max by (instance) (max by (instance) (zporter_temperature_celsius)), \"__name__\", \"temp_c\", \"instance\", \".+\")",
           "instant": true,
-          "format": "table"
+          "range": false
         },
         {
           "refId": "G",
@@ -502,7 +502,7 @@
           },
           "expr": "label_replace(time() - max by (instance) (timestamp(zporter_build_info)), \"__name__\", \"silent_sec\", \"instance\", \".+\")",
           "instant": true,
-          "format": "table"
+          "range": false
         }
       ],
       "transformations": [
@@ -517,8 +517,7 @@
           "options": {
             "exclude": {
               "names": [
-                "Time",
-                "Value"
+                "Time"
               ]
             }
           }
@@ -530,7 +529,7 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "host_info",
+            "regex": "^instance$",
             "renamePattern": "host"
           }
         },
@@ -540,11 +539,14 @@
             "excludeByName": {
               "Time": true,
               "Value": true,
+              "__name__": true,
               "exported_instance": true,
               "job": true,
               "park": true,
               "version": true,
-              "os": true
+              "os": true,
+              "arch": true,
+              "host_info": true
             },
             "renameByName": {},
             "indexByName": {
@@ -610,7 +612,7 @@
       },
       "targets": [
         {
-          "expr": "count((time() - timestamp(zporter_build_info{instance=~\"$instance\"})) > 120)",
+          "expr": "count((time() - timestamp(zporter_build_info{instance=~\"$instance\"})) > 120) or vector(0)",
           "instant": true
         }
       ],
@@ -642,7 +644,8 @@
           "values": false
         },
         "colorMode": "background"
-      }
+      },
+      "description": "Хосты, от которых нет данных больше 120 секунд. 0 = все на связи."
     },
     {
       "id": 5,
