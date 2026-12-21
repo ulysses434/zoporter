@@ -33,8 +33,10 @@ fn mount_counts() -> BTreeMap<String, usize> {
     counts
 }
 
-/// Размер struct statvfs различается: 128 байт на 64-битных, 112 на 32-битных
-/// (armhf). Читаем с запасом и только первые пять полей (size_t).
+/// Layout struct statvfs проверен на 64-битных целях (x86_64/aarch64: size_t=8).
+/// На 32-битных (armv7) layout другой и нет живой платы для проверки —
+/// до v0.2.1 collector там молчит, чем врал бы смещением полей.
+#[cfg(target_pointer_width = "64")]
 pub fn collect(ctx: &Ctx, out: &mut String) {
     let mounts = mount_counts();
     let mut buf = [0u8; 256];
@@ -83,3 +85,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
         out.push_str(&rendered);
     }
 }
+
+/// 32-бит: layout не проверен на железе — тихо ничего не отдаём.
+#[cfg(not(target_pointer_width = "64"))]
+pub fn collect(_ctx: &Ctx, _out: &mut String) {}
