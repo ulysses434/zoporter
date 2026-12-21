@@ -52,6 +52,20 @@ services:
     command: ["-docker_only=true", "-store_container_labels=false", "-housekeeping_interval=5s"]
     ports: ["8088:8080"]
 
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: zt-node-exporter
+    restart: unless-stopped
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+    command:
+      - --path.rootfs=/host
+      - --collector.processes
+      - --collector.vmstat.fields=^(oom_kill|pgpg|pswp|pg.*fault|pgscan|pgsteal|allocstall|compact).*
+      - --web.listen-address=:9100
+    network_mode: host
+
 volumes:
   victoria-data:
   grafana-data:

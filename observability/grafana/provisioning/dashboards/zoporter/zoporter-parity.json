@@ -1,0 +1,3302 @@
+{
+ "uid": "zoporter-parity",
+ "title": "Zoporter ⇄ Экспортёры — паритет",
+ "tags": [
+  "zoporter",
+  "parity"
+ ],
+ "timezone": "browser",
+ "editable": true,
+ "refresh": "10s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "schemaVersion": 39,
+ "version": 1,
+ "annotations": {
+  "list": []
+ },
+ "templating": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "row",
+   "title": "CPU",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "panels": []
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "CPU total %: zoporter (avg ядер) vs node_exporter",
+   "description": "zoporter считает % за свой тик по /proc/stat; node — rate по jiffies. Ожидание: расхождение < ~2 п.п. на коротких окнах.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 1
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "avg(zporter_cpu_usage_pct)",
+     "legendFormat": "zoporter avg ядер",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+     "legendFormat": "node по idle",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "100 * sum(rate(node_cpu_seconds_total{mode!~\"idle|iowait|softirq|irq\"}[$__rate_interval]))",
+     "legendFormat": "node busy-сумма",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Δ CPU %: zoporter − node(idle)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 1
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "avg(zporter_cpu_usage_pct) - 100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+     "legendFormat": "Δ",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "CPU по ядрам",
+   "description": "Легенды z/n чередуются по ядрам. zoporter округляет до 1%).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_cpu_usage_pct",
+     "legendFormat": "z cpu{{cpu}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * (1 - rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))",
+     "legendFormat": "n cpu{{cpu}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "CPU по режимам (ядро·сумма), rate",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 17
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "sum by(mode)(rate(zporter_cpu_seconds_total[$__rate_interval]))",
+     "legendFormat": "z {{mode}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "CPU по режимам, rate — node_exporter",
+   "description": "Одинаковые шкалы — сравнение формы (user/system/iowait/steal).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 17
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "sum by(mode)(rate(node_cpu_seconds_total[$__rate_interval]))",
+     "legendFormat": "n {{mode}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "iowait % и steal %",
+   "description": "Среднее на ядро с обеих сторон (avg, не sum) — иначе у node шкала ×кол-во ядер.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 25
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "avg(zporter_cpu_iowait_pct)",
+     "legendFormat": "z iowait",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * avg(rate(node_cpu_seconds_total{mode=\"iowait\"}[$__rate_interval]))",
+     "legendFormat": "n iowait",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "avg(zporter_cpu_steal_pct)",
+     "legendFormat": "z steal",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "100 * avg(rate(node_cpu_seconds_total{mode=\"steal\"}[$__rate_interval]))",
+     "legendFormat": "n steal",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "CPU total % — оба метода rate(idle), 2m",
+   "description": "Один и тот же метод на обоих экспортёрах: расхождение → 0. Gauges выше расходятся из-за разных окон (тик 1 с vs rate).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 25
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "100 * (1 - avg(rate(zporter_cpu_seconds_total{mode=\"idle\"}[2m])))",
+     "legendFormat": "zoporter rate",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[2m])))",
+     "legendFormat": "node_exporter rate",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "schedstat busy/idle (s/s, сумма по ядрам)",
+   "description": "busy↔running — один и тот же счётчик /proc/schedstat (совпадают до долей секунды). idle (zoporter) и waiting (node) — разные определения, только для тренда.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 33
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "sum(rate(zporter_cpu_sched_busy_seconds_total[$__rate_interval]))",
+     "legendFormat": "z busy",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "sum(rate(node_schedstat_running_seconds_total[$__rate_interval]))",
+     "legendFormat": "n running",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "sum(rate(zporter_cpu_sched_idle_seconds_total[$__rate_interval]))",
+     "legendFormat": "z idle",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "sum(rate(node_schedstat_waiting_seconds_total[$__rate_interval]))",
+     "legendFormat": "n waiting",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "row",
+   "title": "Load average",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 41
+   },
+   "panels": []
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "LA kernel 1/5/15 мин",
+   "description": "zoporter window=1m/5m/15m kind=kernel — тот же /proc/loadavg, ожидание Δ≈0.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 42
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_load_seconds{kind=\"kernel\"}",
+     "legendFormat": "z {{window}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_load1",
+     "legendFormat": "n load1",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "node_load5",
+     "legendFormat": "n load5",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "node_load15",
+     "legendFormat": "n load15",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "EWMA 10/30/60 с (фича zoporter, у node нет)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 42
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_load_seconds{kind=\"ewma\"}",
+     "legendFormat": "z {{window}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "Мгновенно R+D vs procs_running+blocked",
+   "description": "zoporter считает R+D из /proc/stat за тик; node — снапшот procs_running/blocked. Совпадение точное не обязано, порядок величин — обязан.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 50
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_load_instant_tasks",
+     "legendFormat": "z instant R+D",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_procs_running + node_procs_blocked",
+     "legendFormat": "n running+blocked",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "node_procs_running",
+     "legendFormat": "n running",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "node_procs_blocked",
+     "legendFormat": "n blocked",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 14,
+   "type": "row",
+   "title": "Память",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 58
+   },
+   "panels": []
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Total / Free / Available, GiB",
+   "description": "Ожидание: Δ точное (один источник — /proc/meminfo).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 59
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"total\"}",
+     "legendFormat": "z total",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_memory_MemTotal_bytes",
+     "legendFormat": "n MemTotal",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"free\"}",
+     "legendFormat": "z free",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "node_memory_MemFree_bytes",
+     "legendFormat": "n MemFree",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "E",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"available\"}",
+     "legendFormat": "z available",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "F",
+     "editorMode": "code",
+     "expr": "node_memory_MemAvailable_bytes",
+     "legendFormat": "n MemAvailable",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 16,
+   "type": "timeseries",
+   "title": "Buffers/Cached/Anon/Shmem/Reclaimable",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 59
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"buffers\"}",
+     "legendFormat": "z buffers",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_memory_Buffers_bytes",
+     "legendFormat": "n Buffers",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"cached\"}",
+     "legendFormat": "z cached",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "node_memory_Cached_bytes",
+     "legendFormat": "n Cached",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "E",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"anon\"}",
+     "legendFormat": "z anon",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "F",
+     "editorMode": "code",
+     "expr": "node_memory_AnonPages_bytes",
+     "legendFormat": "n AnonPages",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "G",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"shmem\"}",
+     "legendFormat": "z shmem",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "H",
+     "editorMode": "code",
+     "expr": "node_memory_Shmem_bytes",
+     "legendFormat": "n Shmem",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "I",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"reclaimable\"}",
+     "legendFormat": "z reclaimable",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "J",
+     "editorMode": "code",
+     "expr": "node_memory_SReclaimable_bytes",
+     "legendFormat": "n SReclaimable",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 17,
+   "type": "timeseries",
+   "title": "Swap, Dirty, Writeback",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 67
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"swap_total\"}",
+     "legendFormat": "z swap_total",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_memory_SwapTotal_bytes",
+     "legendFormat": "n SwapTotal",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"swap_free\"}",
+     "legendFormat": "z swap_free",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "node_memory_SwapFree_bytes",
+     "legendFormat": "n SwapFree",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "E",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"dirty\"}",
+     "legendFormat": "z dirty",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "F",
+     "editorMode": "code",
+     "expr": "node_memory_Dirty_bytes",
+     "legendFormat": "n Dirty",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "G",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"writeback\"}",
+     "legendFormat": "z writeback",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "H",
+     "editorMode": "code",
+     "expr": "node_memory_Writeback_bytes",
+     "legendFormat": "n Writeback",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "Used % памяти: (total−available)/total",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 67
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "100 * (1 - zporter_memory_bytes{kind=\"available\"} / ignoring(kind) zporter_memory_bytes{kind=\"total\"})",
+     "legendFormat": "zoporter",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+     "legendFormat": "node_exporter",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 19,
+   "type": "timeseries",
+   "title": "Δ Available (байт): zoporter − node",
+   "description": "Ожидание: ровно 0 — оба читают /proc/meminfo. Скрепка on(): по одной серии с каждой стороны (instance у таргетов разные).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 75
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"available\"} - on() node_memory_MemAvailable_bytes",
+     "legendFormat": "Δ available",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "zporter_memory_bytes{kind=\"total\"} - on() node_memory_MemTotal_bytes",
+     "legendFormat": "Δ total",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 20,
+   "type": "row",
+   "title": "Диск (diskstats)",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 83
+   },
+   "panels": []
+  },
+  {
+   "id": 21,
+   "type": "timeseries",
+   "title": "Read, B/s по устройствам",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 84
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_disk_read_bytes_total[$__rate_interval])",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_disk_read_bytes_total[$__rate_interval])",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 22,
+   "type": "timeseries",
+   "title": "Write, B/s по устройствам",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 84
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_disk_write_bytes_total[$__rate_interval])",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_disk_written_bytes_total[$__rate_interval])",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "IOPS (read+write)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 92
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "sum by(device)(rate(zporter_disk_reads_total[$__rate_interval]) + rate(zporter_disk_writes_total[$__rate_interval]))",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "sum by(device)(rate(node_disk_reads_completed_total[$__rate_interval]) + rate(node_disk_writes_completed_total[$__rate_interval]))",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 24,
+   "type": "timeseries",
+   "title": "%util: zoporter vs rate(io_time)·100",
+   "description": "zoporter считает util за свой тик (может показывать вспышки шире), node — rate за окно.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 92
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_disk_io_util_pct",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * rate(node_disk_io_time_seconds_total[$__rate_interval])",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 25,
+   "type": "timeseries",
+   "title": "in-flight vs io_now",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 100
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_disk_inflight",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_disk_io_now",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 26,
+   "type": "timeseries",
+   "title": "await, мс: zoporter vs weighted/IOPS у node",
+   "description": "zoporter: Δ(rq_ticks)/Δops за тик. node: weighted io_time / IOPS. На NVMe без нагрузки await≈0 у обоих.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 100
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_disk_await_ms",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "1000 * rate(node_disk_io_time_weighted_seconds_total[$__rate_interval]) / clamp_min(rate(node_disk_reads_completed_total[$__rate_interval]) + rate(node_disk_writes_completed_total[$__rate_interval]), 0.01)",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 27,
+   "type": "timeseries",
+   "title": "io_time counter (суммарно, с)",
+   "description": "Счётчики из одного поля /proc/diskstats — ожидание: полное совпадение.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 108
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_disk_io_time_seconds_total",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_disk_io_time_seconds_total",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 28,
+   "type": "timeseries",
+   "title": "queue_avg vs rate(io_time) — глубина очереди",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 108
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_disk_queue_avg",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_disk_io_time_seconds_total[$__rate_interval])",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 29,
+   "type": "row",
+   "title": "Файловые системы (statvfs vs statfs)",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 116
+   },
+   "panels": []
+  },
+  {
+   "id": 30,
+   "type": "timeseries",
+   "title": "used ratio по mountpoint",
+   "description": "zoporter: f_blocks−f_bavail vs f_blocks (statvfs, real). node: avail/size (statfs). Ожидание: одинаково для ext4; для vfat/nfs возможны мелкие расхождения.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 117
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_filesystem_used_ratio",
+     "legendFormat": "z {{mountpoint}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs|autofs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs|autofs\"}",
+     "legendFormat": "n {{mountpoint}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 31,
+   "type": "timeseries",
+   "title": "size_bytes по mountpoint",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 117
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_filesystem_size_bytes",
+     "legendFormat": "z {{mountpoint}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs|autofs\"}",
+     "legendFormat": "n {{mountpoint}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 32,
+   "type": "timeseries",
+   "title": "Δ used (байт): zoporter_used − (size−avail)_node",
+   "description": "Ожидание: 0…несколько МБ (резерв ext4 для root учитывается одинаково, если оба на f_bfree/f_bavail — смотри описание панели ratio).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 125
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_filesystem_used_bytes - on(mountpoint) (node_filesystem_size_bytes - node_filesystem_avail_bytes)",
+     "legendFormat": "Δ {{mountpoint}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 33,
+   "type": "row",
+   "title": "Сеть (netdev)",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 133
+   },
+   "panels": []
+  },
+  {
+   "id": 34,
+   "type": "timeseries",
+   "title": "RX, B/s по устройствам",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 134
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_net_bytes_total{direction=\"rx\"}[$__rate_interval])",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_network_receive_bytes_total{device!~\"veth.*|br-.*|docker.*|virbr.*|lo\"}[$__rate_interval])",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 35,
+   "type": "timeseries",
+   "title": "TX, B/s по устройствам",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 134
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_net_bytes_total{direction=\"tx\"}[$__rate_interval])",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_network_transmit_bytes_total{device!~\"veth.*|br-.*|docker.*|virbr.*|lo\"}[$__rate_interval])",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 36,
+   "type": "timeseries",
+   "title": "Пакеты RX+TX, п/с (топ-устройства)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 142
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "sum by(device)(rate(zporter_net_packets_total[$__rate_interval]))",
+     "legendFormat": "z {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_network_receive_packets_total{device!~\"veth.*|br-.*|docker.*|virbr.*|lo\"}[$__rate_interval]) + rate(node_network_transmit_packets_total{device!~\"veth.*|br-.*|docker.*|virbr.*|lo\"}[$__rate_interval])",
+     "legendFormat": "n {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "pps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 37,
+   "type": "timeseries",
+   "title": "Ошибки+дропы (counter)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 142
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_net_errs_total",
+     "legendFormat": "z errs {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_network_receive_errs_total{device!~\"veth.*|br-.*|docker.*|virbr.*|lo\"}",
+     "legendFormat": "n rx_errs {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "zporter_net_drops_total",
+     "legendFormat": "z drops {{device}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "node_network_receive_drop_total{device!~\"veth.*|br-.*|docker.*|virbr.*|lo\"}",
+     "legendFormat": "n rx_drop {{device}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 38,
+   "type": "row",
+   "title": "Частоты CPU (cpufreq)",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 150
+   },
+   "panels": []
+  },
+  {
+   "id": 39,
+   "type": "timeseries",
+   "title": "scaling_frequency, среднее по ядрам",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 151
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "avg(zporter_cpu_scaling_frequency_hertz)",
+     "legendFormat": "zoporter",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "avg(node_cpu_scaling_frequency_hertz)",
+     "legendFormat": "node_exporter",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "hertz",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 40,
+   "type": "timeseries",
+   "title": "scaling min/max по политикам",
+   "description": "zoporter группирует по DVFS-политике (policy), node — по ядрам cpu без policy-лейбла (amd-pstate); сравниваем среднее.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 151
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "avg by(policy)(zporter_cpu_scaling_frequency_min_hertz)",
+     "legendFormat": "z {{policy}} min",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "avg(node_cpu_scaling_frequency_min_hertz)",
+     "legendFormat": "n avg min",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "avg by(policy)(zporter_cpu_scaling_frequency_max_hertz)",
+     "legendFormat": "z {{policy}} max",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "avg(node_cpu_scaling_frequency_max_hertz)",
+     "legendFormat": "n avg max",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "hertz",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 41,
+   "type": "timeseries",
+   "title": "measured частоты и governed perf (фича zoporter)",
+   "description": "По /proc/cpuinfo 'cpu MHz' за тик — у node_exporter такого нет (aperfmperf не читает).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 159
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_cpu_frequency_min_hertz",
+     "legendFormat": "z {{cpu}} min",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "zporter_cpu_frequency_max_hertz",
+     "legendFormat": "z {{cpu}} max",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "zporter_cpu_frequency_performance_governed * 1000000000",
+     "legendFormat": "z {{cpu}} perf·1e9",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "hertz",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 42,
+   "type": "row",
+   "title": "Температура и охлаждение (hwmon)",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 167
+   },
+   "panels": []
+  },
+  {
+   "id": 43,
+   "type": "timeseries",
+   "title": "Температуры, °C",
+   "description": "zoporter: chip+input(+label) из /sys/class/thermal+hwmon; node: hwmon chip+sensor (имена чипов длиннее: nvme_nvme0 ↔ nvme, thermal_thermal_zone0 ↔ acpitz).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 168
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_temperature_celsius",
+     "legendFormat": "z {{chip}} {{input}} {{label}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_hwmon_temp_celsius",
+     "legendFormat": "n {{chip}} {{sensor}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 44,
+   "type": "timeseries",
+   "title": "Вентиляторы, rpm + ШИМ %",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 168
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_fan_rpm",
+     "legendFormat": "z {{chip}} {{input}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "node_hwmon_fan_rpm",
+     "legendFormat": "n {{chip}} {{sensor}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "rpm",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 45,
+   "type": "timeseries",
+   "title": "ШИМ duty (фича zoporter)",
+   "description": "node_exporter hwmon не отдаёт pwm; у zoporter — отдельная метрика.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 176
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_fan_pwm_duty",
+     "legendFormat": "z {{chip}} {{input}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 46,
+   "type": "timeseries",
+   "title": "thermal_throttle события (фича zoporter)",
+   "description": "Если метрики нет — троттлинга не было; панель может быть пустой (это ок).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 176
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_cpu_frequency_thermal_throttle_seconds_total[$__rate_interval])",
+     "legendFormat": "z throttle {{cpu}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 47,
+   "type": "row",
+   "title": "Системные счётчики",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 184
+   },
+   "panels": []
+  },
+  {
+   "id": 48,
+   "type": "timeseries",
+   "title": "uptime, с",
+   "description": "Ожидание: Δ < 1 с.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 185
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_uptime_seconds",
+     "legendFormat": "zoporter",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "time() - node_boot_time_seconds",
+     "legendFormat": "node (time − boot_time)",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 49,
+   "type": "timeseries",
+   "title": "Swap in/out, rate",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 185
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_vmstat_total{field=\"pswpin\"}[$__rate_interval])",
+     "legendFormat": "z pswpin",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_vmstat_pswpin[$__rate_interval])",
+     "legendFormat": "n pswpin",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "rate(zporter_vmstat_total{field=\"pswpout\"}[$__rate_interval])",
+     "legendFormat": "z pswpout",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "rate(node_vmstat_pswpout[$__rate_interval])",
+     "legendFormat": "n pswpout",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 50,
+   "type": "timeseries",
+   "title": "Reclaim: pgscan/pgsteal kswapd + oom_kill, rate",
+   "description": "vmstat-стресс-индикаторы; node запущен с расширенным --collector.vmstat.fields (pgscan/pgsteal/allocstall). У zoporter pgpg*/pgfault нет — задел в roadmap.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 193
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_vmstat_total{field=~\"pgscan_kswapd|pgsteal_kswapd|oom_kill|allocstall_normal\"}[$__rate_interval])",
+     "legendFormat": "z {{field}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_vmstat_pgscan_kswapd[$__rate_interval])",
+     "legendFormat": "n pgscan_kswapd",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "rate(node_vmstat_pgsteal_kswapd[$__rate_interval])",
+     "legendFormat": "n pgsteal_kswapd",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "rate(node_vmstat_oom_kill[$__rate_interval])",
+     "legendFormat": "n oom_kill",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 51,
+   "type": "timeseries",
+   "title": "context switches / forks (только node)",
+   "description": "zoporter эти счётчики /proc/stat и /proc/stat:procs_created пока не экспортирует — отмечено как разрыв.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 193
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(node_context_switches_total[$__rate_interval])",
+     "legendFormat": "n ctxsw",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_forks_total[$__rate_interval])",
+     "legendFormat": "n forks",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 52,
+   "type": "row",
+   "title": "Себестоимость экспортёра",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 201
+   },
+   "panels": []
+  },
+  {
+   "id": 53,
+   "type": "timeseries",
+   "title": "Длительность сбора: collect_duration vs scrape_duration",
+   "description": "У node_exporter v1.8 per-scrape duration не экспортируется без доп. hook'ов — сравниваем только кривую zoporter (типично < 1 мс) и реальное потребление ниже.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 202
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zporter_collect_duration_seconds",
+     "legendFormat": "zoporter collect",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 54,
+   "type": "timeseries",
+   "title": "CPU экспортёров, % ядра",
+   "description": "zoporter: доля времени в коллекторах. node: реальный процессор всех горутин (скрейп-обработчик тоже). Ожидание: обе доли порядка десятых долей %.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 202
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "100 * rate(zporter_collect_duration_seconds[$__rate_interval])",
+     "legendFormat": "zoporter (collect s/s)",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * rate(process_cpu_seconds_total{job=\"node-exporter\"}[$__rate_interval])",
+     "legendFormat": "node_exporter process_cpu",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 55,
+   "type": "timeseries",
+   "title": "RAM экспортёров, байт",
+   "description": "process RSS против cAdvisor-наблюдения за тем же контейнером — заодно перекрёстная проверка cAdvisor.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 210
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "process_resident_memory_bytes{job=\"node-exporter\"}",
+     "legendFormat": "node_exporter RSS (process)",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "container_memory_rss{name=\"zt-node-exporter\", id!=\"/\"}",
+     "legendFormat": "node-exporter RSS (cAdvisor)",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 56,
+   "type": "timeseries",
+   "title": "tick / failures (самочувствие zoporter)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 210
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zporter_ticks_total[$__rate_interval])",
+     "legendFormat": "ticks/s",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(zporter_collect_failures_total[$__rate_interval])",
+     "legendFormat": "failures/s",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "zporter_sample_interval_seconds",
+     "legendFormat": "interval, с",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 57,
+   "type": "timeseries",
+   "title": "RSS экспортёров, байт (cAdvisor видит контейнеры; zoporter — вне docker)",
+   "description": "zoporter живёт вне docker — его RSS/VmRSS считаем скриптом compare-exporters.py напрямую из /proc.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 218
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "container_memory_rss{name=\"zt-node-exporter\", id!=\"/\"}",
+     "legendFormat": "node-exporter RSS",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "container_memory_rss{name=\"zt-cadvisor\", id!=\"/\"}",
+     "legendFormat": "cadvisor RSS",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  }
+ ],
+ "description": "Попарное сравнение zoporter и node_exporter (плюс cAdvisor для RSS контейнеров) по всем экспортируемым сигналам."
+}
