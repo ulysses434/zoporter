@@ -50,6 +50,18 @@ vmagent скрейпит каждую машину раз в секунду — 
 `deploy/scrape-zoporter.yaml` (добавь свои targets и подключи через
 `vmagent -promscrape.config=...`).
 
+## Инвентарь (чтобы таблица парка была осмысленной)
+
+В `ExecStart=` юнита добавь идентификацию машины — она попадёт в `build_info`
+и в таблицу «zoporter — все хосты»:
+
+```
+ExecStart=/usr/local/bin/zoporter --listen 0.0.0.0:5500 --interval-secs 1 --ip 192.168.1.42 --role opi
+```
+
+Скрипт `install-local.sh` подставляет `--ip` (первый адрес `hostname -I`) и
+роль из второго аргумента автоматически: `sudo sh install-local.sh zoporter-x opi`.
+
 ## Обновление версии
 
 ```sh

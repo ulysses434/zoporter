@@ -752,6 +752,67 @@
      "sort": 2
     }
    }
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "Файловые системы: занято %",
+   "description": "statvfs по реальным ФС (bind-mount'ы и псевдо-ФС отсечены). Пороги: 75/85%.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 64
+   },
+   "targets": [
+    {
+     "expr": "zporter_filesystem_used_ratio{instance=~\"$instance\"} * 100",
+     "legendFormat": "{{instance}} {{mountpoint}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "custom": {
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "lineWidth": 1
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "yellow",
+        "value": 75
+       },
+       {
+        "color": "red",
+        "value": 85
+       }
+      ]
+     },
+     "thresholdsStyle": {
+      "mode": "line"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "tooltip": {
+     "mode": "multi",
+     "sort": 2
+    }
+   }
   }
  ]
 }

@@ -3,7 +3,9 @@
 Лёгкий экспортёр метрик для зоопарка машин: Orange Pi (H3…RK3588), x86-серверы, десктопы.
 Pull-модель, полностью совместим с VictoriaMetrics / vmagent / Prometheus text format.
 
-**v0.1.0 — Linux-MVP.** macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
+**v0.2.0 — Linux.** Новое: usage реальных ФС (statvfs), флаги `--ip`/`--role`
+(метки `ip`/`host_role` в `zporter_build_info` — для инвентарной таблицы парка).
+macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
 
 ## Зачем, если есть node_exporter
 
@@ -36,7 +38,8 @@ Pull-модель, полностью совместим с VictoriaMetrics / vm
 | `disk_io_util_pct`, `disk_await_ms`, `disk_queue_avg` | gauge | device | дельты за тик |
 | `net_{bytes,packets,errs,drops}_total` | counter | device, direction | /proc/net/dev (кроме lo/veth*/docker*/br-*/tunl*/tap*/kube*/flannel*/cni*) |
 | `net_bytes_per_sec` | gauge | device, direction | дельты за тик |
-| `build_info` | gauge | version, os, arch, board | device-tree → DMI |
+| `filesystem_{size,used,free}_bytes`, `filesystem_used_ratio` | gauge | mountpoint, fstype, device | statvfs по реальным ФС (псевдо/bind отсечены) |
+| `build_info` | gauge | version, os, arch, board, ip, host_role | device-tree → DMI + флаги `--ip`/`--role` |
 | `uptime_seconds` | gauge | — | /proc/uptime |
 | `sample_interval_seconds`, `collect_duration_seconds`, `ticks_total`, `collect_failures_total` | gauge/counter | — | самодиагностика: видно залипания тика (SD-карта, стоп-мир) |
 
@@ -55,13 +58,14 @@ cargo build --release --target armv7-unknown-linux-musleabihf   # OPI PC Plus и
 ```sh
 zoporter --help
 zoporter --once                      # один снимок в stdout — диагностика платы без vmagent
-zoporter --listen 0.0.0.0:5500 --interval-secs 1 --label role=opi
+zoporter --listen 0.0.0.0:5500 --interval-secs 1 --role opi --ip 192.168.1.42
 ```
 
 - `--listen` — адрес `/metrics` (по умолчанию `0.0.0.0:5500`)
 - `--interval-secs` — период сбора, 1..60 (по умолчанию 1)
 - `--instance` — метка instance (по умолчанию hostname)
-- `--label k=v` — дополнительная метка на все серии (повторяемо), удобно для `role=`, `site=`
+- `--ip` — IP хоста в инвентаре (`build_info{ip=...}`); `--role` — назначение (opi/server/mac)
+- `--label k=v` — дополнительная метка на все серии (повторяемо)
 - `--once` — два тика с паузой 300 мс и печать в stdout
 
 `GET /metrics` — метрики, `GET /healthz` — ok, `GET /` — заглушка.
@@ -104,3 +108,12 @@ ot этого не тупеют (тик экспортёра остаётся 1�
 - PSI-коллектор (если CONFIG_PSI=y)
 - IPMI (серверные корпуса), SMART
 - TOML-конфиг вместо одних флагов
+
+## Дашборды (Grafana)
+
+В `observability/grafana/provisioning/dashboards/zoporter/` — два provisioned-дашборда:
+
+| UID | Что |
+|---|---|
+| `zoporter-hosts` | парк одной таблицей: Хост (клик → детали), IP, плата, роль, CPU%, RAM%, LA, диск /%, темп., «молчит, с» — с фоновой подсветкой порогов |
+| `zoporter` | детальный разбор хоста: точный CPU/load, частоты, ФС, диск, сеть, контейнеры, самодиагностика |
