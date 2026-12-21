@@ -74,7 +74,7 @@ def pair_stats(ea, eb, join, start, end, step):
         st["verdict"] = "🟡 расходится"
     else:
         st["verdict"] = "🔴 разное"
-    if not (0.5 <= st["ratio"] <= 2.0):
+    if not (0.5 <= st["ratio"] <= 2.0) and not st["verdict"].startswith("✅"):
         st["verdict"] = "🔴 шкала"
     return st, None
 
@@ -93,7 +93,7 @@ def fmt(v, unit):
     return f"{v:.3g}{suf}"
 
 # ---------------------------------------------------------------- pairs
-Z, N = "zporter_", "node_"
+Z, N = "zoporter_", "node_"
 RI = "[$__RI]"
 def ri(expr, w):  # подставить окно rate
     return expr.replace("$__RI", f"[{w}]")
@@ -262,7 +262,7 @@ def main():
             key = (names.get(s["metric"]["chip"], s["metric"]["chip"]), s["metric"]["sensor"])
             Bt.setdefault(key, {float(t): float(v) for t, v in s["values"]})
         At = {}
-        for s in q_range("zporter_temperature_celsius", start, end, step):
+        for s in q_range("zoporter_temperature_celsius", start, end, step):
             At.setdefault((s["metric"]["chip"], s["metric"]["input"]), {float(t): float(v) for t, v in s["values"]})
         for (chip, inp), ad in sorted(At.items()):
             # ищем пару node: совпадение chip_name и ближайший sensor

@@ -53,7 +53,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "avg(zporter_cpu_usage_pct)",
+     "expr": "avg(zoporter_cpu_usage_pct)",
      "legendFormat": "zoporter avg ядер",
      "range": true,
      "exemplar": false
@@ -123,7 +123,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "avg(zporter_cpu_usage_pct) - 100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+     "expr": "avg(zoporter_cpu_usage_pct) - 100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
      "legendFormat": "Δ",
      "range": true,
      "exemplar": false
@@ -177,7 +177,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_cpu_usage_pct",
+     "expr": "zoporter_cpu_usage_pct",
      "legendFormat": "z cpu{{cpu}}",
      "range": true,
      "exemplar": false
@@ -239,7 +239,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "sum by(mode)(rate(zporter_cpu_seconds_total[$__rate_interval]))",
+     "expr": "sum by(mode)(rate(zoporter_cpu_seconds_total[$__rate_interval]))",
      "legendFormat": "z {{mode}}",
      "range": true,
      "exemplar": false
@@ -347,7 +347,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "avg(zporter_cpu_iowait_pct)",
+     "expr": "avg(zoporter_cpu_iowait_pct)",
      "legendFormat": "z iowait",
      "range": true,
      "exemplar": false
@@ -363,7 +363,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "avg(zporter_cpu_steal_pct)",
+     "expr": "avg(zoporter_cpu_steal_pct)",
      "legendFormat": "z steal",
      "range": true,
      "exemplar": false
@@ -425,7 +425,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "100 * (1 - avg(rate(zporter_cpu_seconds_total{mode=\"idle\"}[2m])))",
+     "expr": "100 * (1 - avg(rate(zoporter_cpu_seconds_total{mode=\"idle\"}[2m])))",
      "legendFormat": "zoporter rate",
      "range": true,
      "exemplar": false
@@ -487,7 +487,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "sum(rate(zporter_cpu_sched_busy_seconds_total[$__rate_interval]))",
+     "expr": "sum(rate(zoporter_cpu_sched_busy_seconds_total[$__rate_interval]))",
      "legendFormat": "z busy",
      "range": true,
      "exemplar": false
@@ -503,7 +503,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "sum(rate(zporter_cpu_sched_idle_seconds_total[$__rate_interval]))",
+     "expr": "sum(rate(zoporter_cpu_sched_idle_seconds_total[$__rate_interval]))",
      "legendFormat": "z idle",
      "range": true,
      "exemplar": false
@@ -578,7 +578,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_load_seconds{kind=\"kernel\"}",
+     "expr": "zoporter_load_seconds{kind=\"kernel\"}",
      "legendFormat": "z {{window}}",
      "range": true,
      "exemplar": false
@@ -656,7 +656,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_load_seconds{kind=\"ewma\"}",
+     "expr": "zoporter_load_seconds{kind=\"ewma\"}",
      "legendFormat": "z {{window}}",
      "range": true,
      "exemplar": false
@@ -710,7 +710,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_load_instant_tasks",
+     "expr": "zoporter_load_instant_tasks",
      "legendFormat": "z instant R+D",
      "range": true,
      "exemplar": false
@@ -801,7 +801,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"total\"}",
+     "expr": "zoporter_memory_bytes{kind=\"total\"}",
      "legendFormat": "z total",
      "range": true,
      "exemplar": false
@@ -817,7 +817,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"free\"}",
+     "expr": "zoporter_memory_bytes{kind=\"free\"}",
      "legendFormat": "z free",
      "range": true,
      "exemplar": false
@@ -833,7 +833,7 @@
     {
      "refId": "E",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"available\"}",
+     "expr": "zoporter_memory_bytes{kind=\"available\"}",
      "legendFormat": "z available",
      "range": true,
      "exemplar": false
@@ -895,7 +895,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"buffers\"}",
+     "expr": "zoporter_memory_bytes{kind=\"buffers\"}",
      "legendFormat": "z buffers",
      "range": true,
      "exemplar": false
@@ -911,7 +911,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"cached\"}",
+     "expr": "zoporter_memory_bytes{kind=\"cached\"}",
      "legendFormat": "z cached",
      "range": true,
      "exemplar": false
@@ -927,7 +927,7 @@
     {
      "refId": "E",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"anon\"}",
+     "expr": "zoporter_memory_bytes{kind=\"anon\"}",
      "legendFormat": "z anon",
      "range": true,
      "exemplar": false
@@ -943,7 +943,7 @@
     {
      "refId": "G",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"shmem\"}",
+     "expr": "zoporter_memory_bytes{kind=\"shmem\"}",
      "legendFormat": "z shmem",
      "range": true,
      "exemplar": false
@@ -959,7 +959,7 @@
     {
      "refId": "I",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"reclaimable\"}",
+     "expr": "zoporter_memory_bytes{kind=\"reclaimable\"}",
      "legendFormat": "z reclaimable",
      "range": true,
      "exemplar": false
@@ -1021,7 +1021,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"swap_total\"}",
+     "expr": "zoporter_memory_bytes{kind=\"swap_total\"}",
      "legendFormat": "z swap_total",
      "range": true,
      "exemplar": false
@@ -1037,7 +1037,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"swap_free\"}",
+     "expr": "zoporter_memory_bytes{kind=\"swap_free\"}",
      "legendFormat": "z swap_free",
      "range": true,
      "exemplar": false
@@ -1053,7 +1053,7 @@
     {
      "refId": "E",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"dirty\"}",
+     "expr": "zoporter_memory_bytes{kind=\"dirty\"}",
      "legendFormat": "z dirty",
      "range": true,
      "exemplar": false
@@ -1069,7 +1069,7 @@
     {
      "refId": "G",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"writeback\"}",
+     "expr": "zoporter_memory_bytes{kind=\"writeback\"}",
      "legendFormat": "z writeback",
      "range": true,
      "exemplar": false
@@ -1131,7 +1131,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "100 * (1 - zporter_memory_bytes{kind=\"available\"} / ignoring(kind) zporter_memory_bytes{kind=\"total\"})",
+     "expr": "100 * (1 - zoporter_memory_bytes{kind=\"available\"} / ignoring(kind) zoporter_memory_bytes{kind=\"total\"})",
      "legendFormat": "zoporter",
      "range": true,
      "exemplar": false
@@ -1193,7 +1193,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"available\"} - on() node_memory_MemAvailable_bytes",
+     "expr": "zoporter_memory_bytes{kind=\"available\"} - on() node_memory_MemAvailable_bytes",
      "legendFormat": "Δ available",
      "range": true,
      "exemplar": false
@@ -1201,7 +1201,7 @@
     {
      "refId": "B",
      "editorMode": "code",
-     "expr": "zporter_memory_bytes{kind=\"total\"} - on() node_memory_MemTotal_bytes",
+     "expr": "zoporter_memory_bytes{kind=\"total\"} - on() node_memory_MemTotal_bytes",
      "legendFormat": "Δ total",
      "range": true,
      "exemplar": false
@@ -1268,7 +1268,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_disk_read_bytes_total[$__rate_interval])",
+     "expr": "rate(zoporter_disk_read_bytes_total[$__rate_interval])",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1330,7 +1330,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_disk_write_bytes_total[$__rate_interval])",
+     "expr": "rate(zoporter_disk_write_bytes_total[$__rate_interval])",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1392,7 +1392,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "sum by(device)(rate(zporter_disk_reads_total[$__rate_interval]) + rate(zporter_disk_writes_total[$__rate_interval]))",
+     "expr": "sum by(device)(rate(zoporter_disk_reads_total[$__rate_interval]) + rate(zoporter_disk_writes_total[$__rate_interval]))",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1454,7 +1454,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_disk_io_util_pct",
+     "expr": "zoporter_disk_io_util_pct",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1516,7 +1516,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_disk_inflight",
+     "expr": "zoporter_disk_inflight",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1578,7 +1578,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_disk_await_ms",
+     "expr": "zoporter_disk_await_ms",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1640,7 +1640,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_disk_io_time_seconds_total",
+     "expr": "zoporter_disk_io_time_seconds_total",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1702,7 +1702,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_disk_queue_avg",
+     "expr": "zoporter_disk_queue_avg",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -1777,7 +1777,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_filesystem_used_ratio",
+     "expr": "zoporter_filesystem_used_ratio",
      "legendFormat": "z {{mountpoint}}",
      "range": true,
      "exemplar": false
@@ -1839,7 +1839,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_filesystem_size_bytes",
+     "expr": "zoporter_filesystem_size_bytes",
      "legendFormat": "z {{mountpoint}}",
      "range": true,
      "exemplar": false
@@ -1901,7 +1901,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_filesystem_used_bytes - on(mountpoint) (node_filesystem_size_bytes - node_filesystem_avail_bytes)",
+     "expr": "zoporter_filesystem_used_bytes - on(mountpoint) (node_filesystem_size_bytes - node_filesystem_avail_bytes)",
      "legendFormat": "Δ {{mountpoint}}",
      "range": true,
      "exemplar": false
@@ -1968,7 +1968,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_net_bytes_total{direction=\"rx\"}[$__rate_interval])",
+     "expr": "rate(zoporter_net_bytes_total{direction=\"rx\"}[$__rate_interval])",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -2030,7 +2030,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_net_bytes_total{direction=\"tx\"}[$__rate_interval])",
+     "expr": "rate(zoporter_net_bytes_total{direction=\"tx\"}[$__rate_interval])",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -2092,7 +2092,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "sum by(device)(rate(zporter_net_packets_total[$__rate_interval]))",
+     "expr": "sum by(device)(rate(zoporter_net_packets_total[$__rate_interval]))",
      "legendFormat": "z {{device}}",
      "range": true,
      "exemplar": false
@@ -2154,7 +2154,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_net_errs_total",
+     "expr": "zoporter_net_errs_total",
      "legendFormat": "z errs {{device}}",
      "range": true,
      "exemplar": false
@@ -2170,7 +2170,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "zporter_net_drops_total",
+     "expr": "zoporter_net_drops_total",
      "legendFormat": "z drops {{device}}",
      "range": true,
      "exemplar": false
@@ -2245,7 +2245,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "avg(zporter_cpu_scaling_frequency_hertz)",
+     "expr": "avg(zoporter_cpu_scaling_frequency_hertz)",
      "legendFormat": "zoporter",
      "range": true,
      "exemplar": false
@@ -2307,7 +2307,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "avg by(policy)(zporter_cpu_scaling_frequency_min_hertz)",
+     "expr": "avg by(policy)(zoporter_cpu_scaling_frequency_min_hertz)",
      "legendFormat": "z {{policy}} min",
      "range": true,
      "exemplar": false
@@ -2323,7 +2323,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "avg by(policy)(zporter_cpu_scaling_frequency_max_hertz)",
+     "expr": "avg by(policy)(zoporter_cpu_scaling_frequency_max_hertz)",
      "legendFormat": "z {{policy}} max",
      "range": true,
      "exemplar": false
@@ -2385,7 +2385,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_cpu_frequency_min_hertz",
+     "expr": "zoporter_cpu_frequency_min_hertz",
      "legendFormat": "z {{cpu}} min",
      "range": true,
      "exemplar": false
@@ -2393,7 +2393,7 @@
     {
      "refId": "B",
      "editorMode": "code",
-     "expr": "zporter_cpu_frequency_max_hertz",
+     "expr": "zoporter_cpu_frequency_max_hertz",
      "legendFormat": "z {{cpu}} max",
      "range": true,
      "exemplar": false
@@ -2401,7 +2401,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "zporter_cpu_frequency_performance_governed * 1000000000",
+     "expr": "zoporter_cpu_frequency_performance_governed * 1000000000",
      "legendFormat": "z {{cpu}} perf·1e9",
      "range": true,
      "exemplar": false
@@ -2468,7 +2468,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_temperature_celsius",
+     "expr": "zoporter_temperature_celsius",
      "legendFormat": "z {{chip}} {{input}} {{label}}",
      "range": true,
      "exemplar": false
@@ -2530,7 +2530,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_fan_rpm",
+     "expr": "zoporter_fan_rpm",
      "legendFormat": "z {{chip}} {{input}}",
      "range": true,
      "exemplar": false
@@ -2592,7 +2592,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_fan_pwm_duty",
+     "expr": "zoporter_fan_pwm_duty",
      "legendFormat": "z {{chip}} {{input}}",
      "range": true,
      "exemplar": false
@@ -2646,7 +2646,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_cpu_frequency_thermal_throttle_seconds_total[$__rate_interval])",
+     "expr": "rate(zoporter_cpu_frequency_thermal_throttle_seconds_total[$__rate_interval])",
      "legendFormat": "z throttle {{cpu}}",
      "range": true,
      "exemplar": false
@@ -2713,7 +2713,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_uptime_seconds",
+     "expr": "zoporter_uptime_seconds",
      "legendFormat": "zoporter",
      "range": true,
      "exemplar": false
@@ -2775,7 +2775,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_vmstat_total{field=\"pswpin\"}[$__rate_interval])",
+     "expr": "rate(zoporter_vmstat_total{field=\"pswpin\"}[$__rate_interval])",
      "legendFormat": "z pswpin",
      "range": true,
      "exemplar": false
@@ -2791,7 +2791,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "rate(zporter_vmstat_total{field=\"pswpout\"}[$__rate_interval])",
+     "expr": "rate(zoporter_vmstat_total{field=\"pswpout\"}[$__rate_interval])",
      "legendFormat": "z pswpout",
      "range": true,
      "exemplar": false
@@ -2853,7 +2853,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_vmstat_total{field=~\"pgscan_kswapd|pgsteal_kswapd|oom_kill|allocstall_normal\"}[$__rate_interval])",
+     "expr": "rate(zoporter_vmstat_total{field=~\"pgscan_kswapd|pgsteal_kswapd|oom_kill|allocstall_normal\"}[$__rate_interval])",
      "legendFormat": "z {{field}}",
      "range": true,
      "exemplar": false
@@ -3006,7 +3006,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "zporter_collect_duration_seconds",
+     "expr": "zoporter_collect_duration_seconds",
      "legendFormat": "zoporter collect",
      "range": true,
      "exemplar": false
@@ -3060,7 +3060,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "100 * rate(zporter_collect_duration_seconds[$__rate_interval])",
+     "expr": "100 * rate(zoporter_collect_duration_seconds[$__rate_interval])",
      "legendFormat": "zoporter (collect s/s)",
      "range": true,
      "exemplar": false
@@ -3184,7 +3184,7 @@
     {
      "refId": "A",
      "editorMode": "code",
-     "expr": "rate(zporter_ticks_total[$__rate_interval])",
+     "expr": "rate(zoporter_ticks_total[$__rate_interval])",
      "legendFormat": "ticks/s",
      "range": true,
      "exemplar": false
@@ -3192,7 +3192,7 @@
     {
      "refId": "B",
      "editorMode": "code",
-     "expr": "rate(zporter_collect_failures_total[$__rate_interval])",
+     "expr": "rate(zoporter_collect_failures_total[$__rate_interval])",
      "legendFormat": "failures/s",
      "range": true,
      "exemplar": false
@@ -3200,7 +3200,7 @@
     {
      "refId": "C",
      "editorMode": "code",
-     "expr": "zporter_sample_interval_seconds",
+     "expr": "zoporter_sample_interval_seconds",
      "legendFormat": "interval, с",
      "range": true,
      "exemplar": false

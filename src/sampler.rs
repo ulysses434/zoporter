@@ -74,15 +74,15 @@ impl Sampler {
         }
         self.last_duration = t0.elapsed().as_secs_f64();
 
-        mtype(&mut out, "zporter_sample_interval_seconds", "gauge");
-        mtype(&mut out, "zporter_collect_duration_seconds", "gauge");
-        mtype(&mut out, "zporter_ticks_total", "counter");
-        mtype(&mut out, "zporter_collect_failures_total", "counter");
+        mtype(&mut out, "zoporter_sample_interval_seconds", "gauge");
+        mtype(&mut out, "zoporter_collect_duration_seconds", "gauge");
+        mtype(&mut out, "zoporter_ticks_total", "counter");
+        mtype(&mut out, "zoporter_collect_failures_total", "counter");
         if self.last_interval > 0.0 {
             metric(
                 &mut out,
                 ctx,
-                "zporter_sample_interval_seconds",
+                "zoporter_sample_interval_seconds",
                 "",
                 self.last_interval + self.last_duration,
             );
@@ -90,15 +90,15 @@ impl Sampler {
         metric(
             &mut out,
             ctx,
-            "zporter_collect_duration_seconds",
+            "zoporter_collect_duration_seconds",
             "",
             self.last_duration,
         );
-        metric(&mut out, ctx, "zporter_ticks_total", "", self.ticks as f64);
+        metric(&mut out, ctx, "zoporter_ticks_total", "", self.ticks as f64);
         metric(
             &mut out,
             ctx,
-            "zporter_collect_failures_total",
+            "zoporter_collect_failures_total",
             "",
             self.fails as f64,
         );

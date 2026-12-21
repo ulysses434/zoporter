@@ -71,17 +71,17 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
             esc(fstype),
             esc(dev)
         );
-        metric(&mut rendered, ctx, "zporter_filesystem_size_bytes", &lbl, size);
-        metric(&mut rendered, ctx, "zporter_filesystem_used_bytes", &lbl, used);
-        metric(&mut rendered, ctx, "zporter_filesystem_free_bytes", &lbl, free);
-        metric(&mut rendered, ctx, "zporter_filesystem_used_ratio", &lbl, used / size);
+        metric(&mut rendered, ctx, "zoporter_filesystem_size_bytes", &lbl, size);
+        metric(&mut rendered, ctx, "zoporter_filesystem_used_bytes", &lbl, used);
+        metric(&mut rendered, ctx, "zoporter_filesystem_free_bytes", &lbl, free);
+        metric(&mut rendered, ctx, "zoporter_filesystem_used_ratio", &lbl, used / size);
     }
 
     if !rendered.is_empty() {
-        mtype(out, "zporter_filesystem_size_bytes", "gauge");
-        mtype(out, "zporter_filesystem_used_bytes", "gauge");
-        mtype(out, "zporter_filesystem_free_bytes", "gauge");
-        mtype(out, "zporter_filesystem_used_ratio", "gauge");
+        mtype(out, "zoporter_filesystem_size_bytes", "gauge");
+        mtype(out, "zoporter_filesystem_used_bytes", "gauge");
+        mtype(out, "zoporter_filesystem_free_bytes", "gauge");
+        mtype(out, "zoporter_filesystem_used_ratio", "gauge");
         out.push_str(&rendered);
     }
 }

@@ -49,27 +49,27 @@ impl Net {
         }
 
         // rx: 0 bytes, 1 packets, 2 errs, 3 drop; tx: 8, 9, 10, 11
-        mtype(out, "zporter_net_bytes_total", "counter");
-        mtype(out, "zporter_net_packets_total", "counter");
-        mtype(out, "zporter_net_errs_total", "counter");
-        mtype(out, "zporter_net_drops_total", "counter");
+        mtype(out, "zoporter_net_bytes_total", "counter");
+        mtype(out, "zoporter_net_packets_total", "counter");
+        mtype(out, "zoporter_net_errs_total", "counter");
+        mtype(out, "zoporter_net_drops_total", "counter");
         for (dev, a) in &cur {
             let lrx = format!("device=\"{dev}\",direction=\"rx\"");
             let ltx = format!("device=\"{dev}\",direction=\"tx\"");
-            metric(out, ctx, "zporter_net_bytes_total", &lrx, a[0] as f64);
-            metric(out, ctx, "zporter_net_bytes_total", &ltx, a[8] as f64);
-            metric(out, ctx, "zporter_net_packets_total", &lrx, a[1] as f64);
-            metric(out, ctx, "zporter_net_packets_total", &ltx, a[9] as f64);
-            metric(out, ctx, "zporter_net_errs_total", &lrx, a[2] as f64);
-            metric(out, ctx, "zporter_net_errs_total", &ltx, a[10] as f64);
-            metric(out, ctx, "zporter_net_drops_total", &lrx, a[3] as f64);
-            metric(out, ctx, "zporter_net_drops_total", &ltx, a[11] as f64);
+            metric(out, ctx, "zoporter_net_bytes_total", &lrx, a[0] as f64);
+            metric(out, ctx, "zoporter_net_bytes_total", &ltx, a[8] as f64);
+            metric(out, ctx, "zoporter_net_packets_total", &lrx, a[1] as f64);
+            metric(out, ctx, "zoporter_net_packets_total", &ltx, a[9] as f64);
+            metric(out, ctx, "zoporter_net_errs_total", &lrx, a[2] as f64);
+            metric(out, ctx, "zoporter_net_errs_total", &ltx, a[10] as f64);
+            metric(out, ctx, "zoporter_net_drops_total", &lrx, a[3] as f64);
+            metric(out, ctx, "zoporter_net_drops_total", &ltx, a[11] as f64);
         }
 
         if !self.first {
             if let Some(d) = dt {
                 if d > 0.0 {
-                    mtype(out, "zporter_net_bytes_per_sec", "gauge");
+                    mtype(out, "zoporter_net_bytes_per_sec", "gauge");
                     for (dev, a) in &cur {
                         let Some(p) = self.prev.get(dev) else {
                             continue;
@@ -79,14 +79,14 @@ impl Net {
                         metric(
                             out,
                             ctx,
-                            "zporter_net_bytes_per_sec",
+                            "zoporter_net_bytes_per_sec",
                             &format!("device=\"{dev}\",direction=\"rx\""),
                             rx,
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_net_bytes_per_sec",
+                            "zoporter_net_bytes_per_sec",
                             &format!("device=\"{dev}\",direction=\"tx\""),
                             tx,
                         );

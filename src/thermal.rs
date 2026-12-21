@@ -3,9 +3,9 @@ use crate::util::{esc, list_dir, metric, mtype, read_i64, read_str, read_u64, tr
 /// Температуры: hwmon — первичный источник (стабильные имена чипов),
 /// thermal_zone — fallback для ядер/плат без hwmon-склейки.
 pub fn collect(ctx: &Ctx, out: &mut String) {
-    mtype(out, "zporter_temperature_celsius", "gauge");
-    mtype(out, "zporter_fan_rpm", "gauge");
-    mtype(out, "zporter_fan_pwm_duty", "gauge");
+    mtype(out, "zoporter_temperature_celsius", "gauge");
+    mtype(out, "zoporter_fan_rpm", "gauge");
+    mtype(out, "zoporter_fan_pwm_duty", "gauge");
 
     let mut chips = list_dir("/sys/class/hwmon");
     chips.sort_by_key(|c| trailing_num(c));
@@ -34,7 +34,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
                     lbl.push_str(&format!(",label=\"{l}\""));
                 }
             }
-            metric(out, ctx, "zporter_temperature_celsius", &lbl, raw as f64 / 1000.0);
+            metric(out, ctx, "zoporter_temperature_celsius", &lbl, raw as f64 / 1000.0);
             found = true;
         }
 
@@ -47,7 +47,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
                 metric(
                     out,
                     ctx,
-                    "zporter_fan_rpm",
+                    "zoporter_fan_rpm",
                     &format!("chip=\"{chip}\",input=\"{input}\""),
                     v as f64,
                 );
@@ -63,7 +63,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
                     metric(
                         out,
                         ctx,
-                        "zporter_fan_pwm_duty",
+                        "zoporter_fan_pwm_duty",
                         &format!("chip=\"{chip}\""),
                         v as f64 * 100.0 / 255.0,
                     );
@@ -87,7 +87,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
                 metric(
                     out,
                     ctx,
-                    "zporter_temperature_celsius",
+                    "zoporter_temperature_celsius",
                     &format!("chip=\"thermal\",input=\"{z}\",label=\"{sensor}\""),
                     raw as f64 / 1000.0,
                 );

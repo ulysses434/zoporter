@@ -24,11 +24,11 @@ pub fn hostname() -> String {
 }
 
 pub fn collect(board: &str, ip: &str, role: &str, ctx: &Ctx, out: &mut String) {
-    mtype(out, "zporter_build_info", "gauge");
+    mtype(out, "zoporter_build_info", "gauge");
     metric(
         out,
         ctx,
-        "zporter_build_info",
+        "zoporter_build_info",
         &format!(
             "version=\"{}\",os=\"{}\",arch=\"{}\",board=\"{}\",ip=\"{}\",host_role=\"{}\"",
             env!("CARGO_PKG_VERSION"),
@@ -40,10 +40,10 @@ pub fn collect(board: &str, ip: &str, role: &str, ctx: &Ctx, out: &mut String) {
         ),
         1.0,
     );
-    mtype(out, "zporter_uptime_seconds", "gauge");
+    mtype(out, "zoporter_uptime_seconds", "gauge");
     if let Some(u) = read_str("/proc/uptime") {
         if let Some(v) = u.split_whitespace().next().and_then(|t| t.parse::<f64>().ok()) {
-            metric(out, ctx, "zporter_uptime_seconds", "", v);
+            metric(out, ctx, "zoporter_uptime_seconds", "", v);
         }
     }
 }

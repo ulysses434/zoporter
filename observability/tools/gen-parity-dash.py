@@ -8,7 +8,7 @@
 import json, os
 
 DS = {"type": "prometheus", "uid": "prometheus"}
-Z = "zporter_"  # фактический префикс метрик бинаря (см. примечание в README)
+Z = "zoporter_"  # фактический префикс метрик бинаря (см. примечание в README)
 N = "node_"
 
 _id = [0]

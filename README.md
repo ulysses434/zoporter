@@ -4,7 +4,7 @@
 Pull-модель, полностью совместим с VictoriaMetrics / vmagent / Prometheus text format.
 
 **v0.2.0 — Linux.** Новое: usage реальных ФС (statvfs), флаги `--ip`/`--role`
-(метки `ip`/`host_role` в `zporter_build_info` — для инвентарной таблицы парка).
+(метки `ip`/`host_role` в `zoporter_build_info` — для инвентарной таблицы парка).
 macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
 
 ## Зачем, если есть node_exporter
@@ -17,7 +17,7 @@ macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
 - Сырые счётчики (для честного `rate()`) + производные за тик (для плавного графика) — рядом.
 - Статический бинарь ~0.5 МБ, RSS 2–4 МБ, 0 зависимостей, CPU ~0.2%.
 
-## Метрики (префикс `zporter_`)
+## Метрики (префикс `zoporter_`)
 
 | Метрика | Тип | Метки | Источник |
 |---|---|---|---|

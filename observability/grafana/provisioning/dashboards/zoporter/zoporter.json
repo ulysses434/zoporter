@@ -20,7 +20,7 @@
      "type": "prometheus",
      "uid": "prometheus"
     },
-    "query": "label_values(zporter_build_info, instance)",
+    "query": "label_values(zoporter_build_info, instance)",
     "includeAll": true,
     "multi": true,
     "current": {
@@ -48,7 +48,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_cpu_usage_pct{instance=~\"$instance\"}",
+     "expr": "zoporter_cpu_usage_pct{instance=~\"$instance\"}",
      "legendFormat": "{{instance}} cpu{{cpu}}"
     }
    ],
@@ -87,11 +87,11 @@
    },
    "targets": [
     {
-     "expr": "zporter_load_instant_tasks{instance=~\"$instance\"}",
+     "expr": "zoporter_load_instant_tasks{instance=~\"$instance\"}",
      "legendFormat": "instant R+D {{instance}}"
     },
     {
-     "expr": "zporter_load_seconds{instance=~\"$instance\"}",
+     "expr": "zoporter_load_seconds{instance=~\"$instance\"}",
      "legendFormat": "{{kind}} {{window}} {{instance}}"
     }
    ],
@@ -161,7 +161,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_temperature_celsius{instance=~\"$instance\"}",
+     "expr": "zoporter_temperature_celsius{instance=~\"$instance\"}",
      "legendFormat": "{{instance}} {{chip}} {{label}}"
     }
    ],
@@ -199,15 +199,15 @@
    },
    "targets": [
     {
-     "expr": "avg by(instance) (zporter_cpu_scaling_frequency_hertz{instance=~\"$instance\"})",
+     "expr": "avg by(instance) (zoporter_cpu_scaling_frequency_hertz{instance=~\"$instance\"})",
      "legendFormat": "{{instance}} факт"
     },
     {
-     "expr": "max by(instance) (zporter_cpu_frequency_max_hertz{instance=~\"$instance\"})",
+     "expr": "max by(instance) (zoporter_cpu_frequency_max_hertz{instance=~\"$instance\"})",
      "legendFormat": "{{instance}} потолок"
     },
     {
-     "expr": "avg by(instance) (zporter_cpu_scaling_frequency_min_hertz{instance=~\"$instance\"})",
+     "expr": "avg by(instance) (zoporter_cpu_scaling_frequency_min_hertz{instance=~\"$instance\"})",
      "legendFormat": "{{instance}} пол governor"
     }
    ],
@@ -245,7 +245,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_memory_bytes{instance=~\"$instance\", kind=~\"total|available|free|cached|buffers|anon|dirty\"}",
+     "expr": "zoporter_memory_bytes{instance=~\"$instance\", kind=~\"total|available|free|cached|buffers|anon|dirty\"}",
      "legendFormat": "{{instance}} {{kind}}"
     }
    ],
@@ -283,7 +283,7 @@
    },
    "targets": [
     {
-     "expr": "avg by(instance)(avg_over_time(zporter_cpu_scaling_frequency_hertz{instance=~\"$instance\"}[30s])) / max by(instance)(avg_over_time(zporter_cpu_frequency_max_hertz{instance=~\"$instance\"}[30s]))",
+     "expr": "avg by(instance)(avg_over_time(zoporter_cpu_scaling_frequency_hertz{instance=~\"$instance\"}[30s])) / max by(instance)(avg_over_time(zoporter_cpu_frequency_max_hertz{instance=~\"$instance\"}[30s]))",
      "legendFormat": "{{instance}}"
     }
    ],
@@ -323,7 +323,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_net_bytes_per_sec{instance=~\"$instance\"}",
+     "expr": "zoporter_net_bytes_per_sec{instance=~\"$instance\"}",
      "legendFormat": "{{instance}} {{device}} {{direction}}"
     }
    ],
@@ -361,7 +361,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_disk_bytes_per_sec{instance=~\"$instance\"}",
+     "expr": "zoporter_disk_bytes_per_sec{instance=~\"$instance\"}",
      "legendFormat": "{{instance}} {{device}} {{direction}}"
     }
    ],
@@ -399,7 +399,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_disk_ops_per_sec{instance=~\"$instance\"}",
+     "expr": "zoporter_disk_ops_per_sec{instance=~\"$instance\"}",
      "legendFormat": "{{instance}} {{device}} {{direction}}"
     }
    ],
@@ -437,7 +437,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_disk_io_util_pct{instance=~\"$instance\"}",
+     "expr": "zoporter_disk_io_util_pct{instance=~\"$instance\"}",
      "legendFormat": "{{instance}} {{device}}"
     }
    ],
@@ -476,11 +476,11 @@
    },
    "targets": [
     {
-     "expr": "zporter_sample_interval_seconds{instance=~\"$instance\"}",
+     "expr": "zoporter_sample_interval_seconds{instance=~\"$instance\"}",
      "legendFormat": "интервал {{instance}}"
     },
     {
-     "expr": "zporter_collect_duration_seconds{instance=~\"$instance\"}",
+     "expr": "zoporter_collect_duration_seconds{instance=~\"$instance\"}",
      "legendFormat": "длительность {{instance}}"
     }
    ],
@@ -519,11 +519,11 @@
    },
    "targets": [
     {
-     "expr": "irate(zporter_ticks_total{instance=~\"$instance\"}[5s])",
+     "expr": "irate(zoporter_ticks_total{instance=~\"$instance\"}[5s])",
      "legendFormat": "тики/с {{instance}}"
     },
     {
-     "expr": "irate(zporter_collect_failures_total{instance=~\"$instance\"}[5s])",
+     "expr": "irate(zoporter_collect_failures_total{instance=~\"$instance\"}[5s])",
      "legendFormat": "сбои/с {{instance}}"
     }
    ],
@@ -726,11 +726,11 @@
    },
    "targets": [
     {
-     "expr": "irate(zporter_cpu_throttle_events_total{instance=~\"$instance\"}[1m])",
+     "expr": "irate(zoporter_cpu_throttle_events_total{instance=~\"$instance\"}[1m])",
      "legendFormat": "{{instance}} события/с"
     },
     {
-     "expr": "max by(instance)(zporter_cpu_frequency_performance_governed{instance=~\"$instance\"})",
+     "expr": "max by(instance)(zoporter_cpu_frequency_performance_governed{instance=~\"$instance\"})",
      "legendFormat": "{{instance}} performance"
     }
    ],
@@ -770,7 +770,7 @@
    },
    "targets": [
     {
-     "expr": "zporter_filesystem_used_ratio{instance=~\"$instance\"} * 100",
+     "expr": "zoporter_filesystem_used_ratio{instance=~\"$instance\"} * 100",
      "legendFormat": "{{instance}} {{mountpoint}}"
     }
    ],

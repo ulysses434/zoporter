@@ -19,7 +19,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) -> bool {
     let Some(f) = read_str("/proc/meminfo") else {
         return false;
     };
-    mtype(out, "zporter_memory_bytes", "gauge");
+    mtype(out, "zoporter_memory_bytes", "gauge");
     for line in f.lines() {
         let Some((k, rest)) = line.split_once(':') else {
             continue;
@@ -36,7 +36,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) -> bool {
             metric(
                 out,
                 ctx,
-                "zporter_memory_bytes",
+                "zoporter_memory_bytes",
                 &format!("kind=\"{kind}\""),
                 kb as f64 * 1024.0,
             );
@@ -66,7 +66,7 @@ pub fn vmstat(ctx: &Ctx, out: &mut String) {
     let Some(f) = read_str("/proc/vmstat") else {
         return;
     };
-    mtype(out, "zporter_vmstat_total", "counter");
+    mtype(out, "zoporter_vmstat_total", "counter");
     for line in f.lines() {
         let mut it = line.split_whitespace();
         let (Some(k), Some(v)) = (it.next(), it.next()) else {
@@ -74,7 +74,7 @@ pub fn vmstat(ctx: &Ctx, out: &mut String) {
         };
         if VM_WANTED.contains(&k) {
             if let Ok(v) = v.parse::<f64>() {
-                metric(out, ctx, "zporter_vmstat_total", &format!("field=\"{k}\""), v);
+                metric(out, ctx, "zoporter_vmstat_total", &format!("field=\"{k}\""), v);
             }
         }
     }

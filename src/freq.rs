@@ -10,33 +10,33 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
         .collect();
     if !policies.is_empty() {
         policies.sort_by_key(|p| trailing_num(p));
-        mtype(out, "zporter_cpu_scaling_frequency_hertz", "gauge");
-        mtype(out, "zporter_cpu_scaling_frequency_min_hertz", "gauge");
-        mtype(out, "zporter_cpu_scaling_frequency_max_hertz", "gauge");
-        mtype(out, "zporter_cpu_frequency_min_hertz", "gauge");
-        mtype(out, "zporter_cpu_frequency_max_hertz", "gauge");
-        mtype(out, "zporter_cpu_frequency_performance_governed", "gauge");
+        mtype(out, "zoporter_cpu_scaling_frequency_hertz", "gauge");
+        mtype(out, "zoporter_cpu_scaling_frequency_min_hertz", "gauge");
+        mtype(out, "zoporter_cpu_scaling_frequency_max_hertz", "gauge");
+        mtype(out, "zoporter_cpu_frequency_min_hertz", "gauge");
+        mtype(out, "zoporter_cpu_frequency_max_hertz", "gauge");
+        mtype(out, "zoporter_cpu_frequency_performance_governed", "gauge");
         for p in &policies {
             let base = format!("/sys/devices/system/cpu/cpufreq/{p}");
             let lbl = format!("policy=\"{p}\"");
             if let Some(v) = read_u64(&format!("{base}/scaling_cur_freq")) {
-                metric(out, ctx, "zporter_cpu_scaling_frequency_hertz", &lbl, v as f64 * 1000.0);
+                metric(out, ctx, "zoporter_cpu_scaling_frequency_hertz", &lbl, v as f64 * 1000.0);
             }
             if let Some(v) = read_u64(&format!("{base}/scaling_min_freq")) {
-                metric(out, ctx, "zporter_cpu_scaling_frequency_min_hertz", &lbl, v as f64 * 1000.0);
+                metric(out, ctx, "zoporter_cpu_scaling_frequency_min_hertz", &lbl, v as f64 * 1000.0);
             }
             if let Some(v) = read_u64(&format!("{base}/scaling_max_freq")) {
-                metric(out, ctx, "zporter_cpu_scaling_frequency_max_hertz", &lbl, v as f64 * 1000.0);
+                metric(out, ctx, "zoporter_cpu_scaling_frequency_max_hertz", &lbl, v as f64 * 1000.0);
             }
             if let Some(v) = read_u64(&format!("{base}/cpuinfo_min_freq")) {
-                metric(out, ctx, "zporter_cpu_frequency_min_hertz", &lbl, v as f64 * 1000.0);
+                metric(out, ctx, "zoporter_cpu_frequency_min_hertz", &lbl, v as f64 * 1000.0);
             }
             if let Some(v) = read_u64(&format!("{base}/cpuinfo_max_freq")) {
-                metric(out, ctx, "zporter_cpu_frequency_max_hertz", &lbl, v as f64 * 1000.0);
+                metric(out, ctx, "zoporter_cpu_frequency_max_hertz", &lbl, v as f64 * 1000.0);
             }
             if let Some(g) = read_str(&format!("{base}/scaling_governor")) {
                 let perf = if g.trim() == "performance" { 1.0 } else { 0.0 };
-                metric(out, ctx, "zporter_cpu_frequency_performance_governed", &lbl, perf);
+                metric(out, ctx, "zoporter_cpu_frequency_performance_governed", &lbl, perf);
             }
         }
     }
@@ -44,7 +44,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
     // Настоящий троттлинг: счётчики событий ядра (есть на Intel; на AMD/ARM файла нет)
     let tt = "/sys/devices/system/cpu/thermal_throttle";
     if std::fs::metadata(tt).is_ok() {
-        mtype(out, "zporter_cpu_throttle_events_total", "counter");
+        mtype(out, "zoporter_cpu_throttle_events_total", "counter");
         for (level, file) in
             [("package", "package_throttle_count"), ("core", "core_throttle_count")]
         {
@@ -52,7 +52,7 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
                 metric(
                     out,
                     ctx,
-                    "zporter_cpu_throttle_events_total",
+                    "zoporter_cpu_throttle_events_total",
                     &format!("level=\"{level}\""),
                     v as f64,
                 );

@@ -17,8 +17,8 @@ impl Load {
     }
 
     pub fn collect(&mut self, cpu: &Cpu, dt: Option<f64>, ctx: &Ctx, out: &mut String) -> bool {
-        mtype(out, "zporter_load_seconds", "gauge");
-        mtype(out, "zporter_load_instant_tasks", "gauge");
+        mtype(out, "zoporter_load_seconds", "gauge");
+        mtype(out, "zoporter_load_instant_tasks", "gauge");
 
         let mut ok = false;
         if let Some(s) = read_str("/proc/loadavg") {
@@ -30,7 +30,7 @@ impl Load {
                         metric(
                             out,
                             ctx,
-                            "zporter_load_seconds",
+                            "zoporter_load_seconds",
                             &format!("window=\"{w}\",kind=\"kernel\""),
                             v,
                         );
@@ -41,7 +41,7 @@ impl Load {
 
         // Мгновенная нагрузка: сколько задач реально хотят на CPU или ждут несменяемое состояние
         let instant = (cpu.procs_running + cpu.procs_blocked) as f64;
-        metric(out, ctx, "zporter_load_instant_tasks", "", instant);
+        metric(out, ctx, "zoporter_load_instant_tasks", "", instant);
 
         // Наш собственный EWMA с честным окном — то, чего не умеет ядро
         if let Some(d) = dt {
@@ -56,7 +56,7 @@ impl Load {
                     metric(
                         out,
                         ctx,
-                        "zporter_load_seconds",
+                        "zoporter_load_seconds",
                         &format!("window=\"{}\",kind=\"ewma\"", self.win[i]),
                         e,
                     );

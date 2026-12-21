@@ -44,13 +44,13 @@ impl Cpu {
         }
 
         // Сырые счётчики — стандартный совместимый слой
-        mtype(out, "zporter_cpu_seconds_total", "counter");
+        mtype(out, "zoporter_cpu_seconds_total", "counter");
         for (i, m) in cur.iter().enumerate() {
             for (j, mode) in MODES.iter().enumerate() {
                 metric(
                     out,
                     ctx,
-                    "zporter_cpu_seconds_total",
+                    "zoporter_cpu_seconds_total",
                     &format!("cpu=\"{i}\",mode=\"{mode}\""),
                     m[j] as f64 / USER_HZ,
                 );
@@ -62,9 +62,9 @@ impl Cpu {
         if !self.first {
             if let Some(d) = dt {
                 if d > 0.0 && !prev.is_empty() {
-                    mtype(out, "zporter_cpu_usage_pct", "gauge");
-                    mtype(out, "zporter_cpu_iowait_pct", "gauge");
-                    mtype(out, "zporter_cpu_steal_pct", "gauge");
+                    mtype(out, "zoporter_cpu_usage_pct", "gauge");
+                    mtype(out, "zoporter_cpu_iowait_pct", "gauge");
+                    mtype(out, "zoporter_cpu_steal_pct", "gauge");
                     for (i, m) in cur.iter().enumerate() {
                         let Some(p) = prev.get(i) else { continue };
                         let deltas: [u64; 8] =
@@ -77,21 +77,21 @@ impl Cpu {
                         metric(
                             out,
                             ctx,
-                            "zporter_cpu_usage_pct",
+                            "zoporter_cpu_usage_pct",
                             &lbl,
                             100.0 * busy / d,
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_cpu_iowait_pct",
+                            "zoporter_cpu_iowait_pct",
                             &lbl,
                             100.0 * (deltas[4] as f64 / USER_HZ) / d,
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_cpu_steal_pct",
+                            "zoporter_cpu_steal_pct",
                             &lbl,
                             100.0 * (deltas[7] as f64 / USER_HZ) / d,
                         );
@@ -129,20 +129,20 @@ pub fn collect_schedstat(ctx: &Ctx, out: &mut String) {
     if rows.is_empty() {
         return;
     }
-    mtype(out, "zporter_cpu_sched_busy_seconds_total", "counter");
-    mtype(out, "zporter_cpu_sched_idle_seconds_total", "counter");
+    mtype(out, "zoporter_cpu_sched_busy_seconds_total", "counter");
+    mtype(out, "zoporter_cpu_sched_idle_seconds_total", "counter");
     for (i, (b, idl)) in rows.iter().enumerate() {
         metric(
             out,
             ctx,
-            "zporter_cpu_sched_busy_seconds_total",
+            "zoporter_cpu_sched_busy_seconds_total",
             &format!("cpu=\"{i}\""),
             *b as f64 / 1e9,
         );
         metric(
             out,
             ctx,
-            "zporter_cpu_sched_idle_seconds_total",
+            "zoporter_cpu_sched_idle_seconds_total",
             &format!("cpu=\"{i}\""),
             *idl as f64 / 1e9,
         );

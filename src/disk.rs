@@ -67,48 +67,48 @@ impl Disk {
 
         // [0]reads [1]rd_merged [2]rd_sectors [3]rd_ms [4]writes [5]wr_merged
         // [6]wr_sectors [7]wr_ms [8]inflight [9]io_ms [10]weighted_ms
-        mtype(out, "zporter_disk_reads_total", "counter");
-        mtype(out, "zporter_disk_writes_total", "counter");
-        mtype(out, "zporter_disk_read_bytes_total", "counter");
-        mtype(out, "zporter_disk_write_bytes_total", "counter");
-        mtype(out, "zporter_disk_io_time_seconds_total", "counter");
-        mtype(out, "zporter_disk_inflight", "gauge");
+        mtype(out, "zoporter_disk_reads_total", "counter");
+        mtype(out, "zoporter_disk_writes_total", "counter");
+        mtype(out, "zoporter_disk_read_bytes_total", "counter");
+        mtype(out, "zoporter_disk_write_bytes_total", "counter");
+        mtype(out, "zoporter_disk_io_time_seconds_total", "counter");
+        mtype(out, "zoporter_disk_inflight", "gauge");
         for (dev, a) in &cur {
             let lbl = format!("device=\"{dev}\"");
-            metric(out, ctx, "zporter_disk_reads_total", &lbl, a[0] as f64);
-            metric(out, ctx, "zporter_disk_writes_total", &lbl, a[4] as f64);
+            metric(out, ctx, "zoporter_disk_reads_total", &lbl, a[0] as f64);
+            metric(out, ctx, "zoporter_disk_writes_total", &lbl, a[4] as f64);
             metric(
                 out,
                 ctx,
-                "zporter_disk_read_bytes_total",
+                "zoporter_disk_read_bytes_total",
                 &lbl,
                 a[2] as f64 * 512.0,
             );
             metric(
                 out,
                 ctx,
-                "zporter_disk_write_bytes_total",
+                "zoporter_disk_write_bytes_total",
                 &lbl,
                 a[6] as f64 * 512.0,
             );
             metric(
                 out,
                 ctx,
-                "zporter_disk_io_time_seconds_total",
+                "zoporter_disk_io_time_seconds_total",
                 &lbl,
                 a[9] as f64 / 1000.0,
             );
-            metric(out, ctx, "zporter_disk_inflight", &lbl, a[8] as f64);
+            metric(out, ctx, "zoporter_disk_inflight", &lbl, a[8] as f64);
         }
 
         if !self.first {
             if let Some(d) = dt {
                 if d > 0.0 {
-                    mtype(out, "zporter_disk_ops_per_sec", "gauge");
-                    mtype(out, "zporter_disk_bytes_per_sec", "gauge");
-                    mtype(out, "zporter_disk_io_util_pct", "gauge");
-                    mtype(out, "zporter_disk_await_ms", "gauge");
-                    mtype(out, "zporter_disk_queue_avg", "gauge");
+                    mtype(out, "zoporter_disk_ops_per_sec", "gauge");
+                    mtype(out, "zoporter_disk_bytes_per_sec", "gauge");
+                    mtype(out, "zoporter_disk_io_util_pct", "gauge");
+                    mtype(out, "zoporter_disk_await_ms", "gauge");
+                    mtype(out, "zoporter_disk_queue_avg", "gauge");
                     for (dev, a) in &cur {
                         let Some(p) = self.prev.get(dev) else {
                             continue;
@@ -122,42 +122,42 @@ impl Disk {
                         metric(
                             out,
                             ctx,
-                            "zporter_disk_ops_per_sec",
+                            "zoporter_disk_ops_per_sec",
                             &format!("{lbl},direction=\"read\""),
                             rd as f64 / d,
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_disk_ops_per_sec",
+                            "zoporter_disk_ops_per_sec",
                             &format!("{lbl},direction=\"write\""),
                             wr as f64 / d,
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_disk_bytes_per_sec",
+                            "zoporter_disk_bytes_per_sec",
                             &format!("{lbl},direction=\"read\""),
                             rbytes / d,
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_disk_bytes_per_sec",
+                            "zoporter_disk_bytes_per_sec",
                             &format!("{lbl},direction=\"write\""),
                             wbytes / d,
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_disk_io_util_pct",
+                            "zoporter_disk_io_util_pct",
                             &lbl,
                             100.0 * io_ms / (d * 1000.0),
                         );
                         metric(
                             out,
                             ctx,
-                            "zporter_disk_queue_avg",
+                            "zoporter_disk_queue_avg",
                             &lbl,
                             a[10].saturating_sub(p[10]) as f64 / (d * 1000.0),
                         );
@@ -165,7 +165,7 @@ impl Disk {
                         if comp > 0 {
                             let ms =
                                 (a[3].saturating_sub(p[3]) + a[7].saturating_sub(p[7])) as f64;
-                            metric(out, ctx, "zporter_disk_await_ms", &lbl, ms / comp as f64);
+                            metric(out, ctx, "zoporter_disk_await_ms", &lbl, ms / comp as f64);
                         }
                     }
                 }
