@@ -440,7 +440,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(max by (instance) (zporter_build_info), \"__name__\", \"host_info\", \"instance\", \".+\")",
+          "expr": "label_replace(last_over_time(zporter_build_info{instance=~\"$instance\"}[5m]), \"__name__\", \"host_info\", \"instance\", \".+\")",
           "instant": true,
           "format": "table"
         },
