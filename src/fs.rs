@@ -1,0 +1,85 @@
+use std::collections::BTreeMap;
+use std::ffi::CString;
+use std::fs;
+
+use crate::util::{esc, metric, mtype, Ctx};
+
+extern "C" {
+    fn statvfs(path: *const std::ffi::c_char, buf: *mut u8) -> i32;
+}
+
+/// Псевдо-ФС и «шумные» типы: не заполняются как обычные диски, а в
+/// docker-хостах overlay/tmpfs ещё и раздувают кардинальность.
+fn is_real_fs(fs_type: &str) -> bool {
+    !matches!(
+        fs_type,
+        "proc" | "sysfs" | "tmpfs" | "devtmpfs" | "devpts" | "cgroup" | "cgroup2" | "pstore"
+            | "debugfs" | "tracefs" | "securityfs" | "bpf" | "autofs" | "mqueue" | "hugetlbfs"
+            | "fusectl" | "configfs" | "ramfs" | "binfmt_misc" | "nsfs" | "efivarfs" | "selinuxfs"
+            | "rpc_pipefs" | "nfsd" | "overlay" | "squashfs" | "iso9660" | "udf"
+    ) && !fs_type.starts_with("fuse.")
+}
+
+/// Сколько раз точка монтирования встречается в mountinfo. Bind-mount'ы
+/// docker'а дают десятки одинаковых mountpoint'ов — берём только одиночные.
+fn mount_counts() -> BTreeMap<String, usize> {
+    let mut counts = BTreeMap::new();
+    for line in fs::read_to_string("/proc/self/mountinfo").unwrap_or_default().lines() {
+        // поля: id parent major:minor root mountpoint options ... - fstype source super
+        if let Some(mp) = line.split_whitespace().nth(4) {
+            *counts.entry(mp.to_string()).or_insert(0) += 1;
+        }
+    }
+    counts
+}
+
+/// Размер struct statvfs различается: 128 байт на 64-битных, 112 на 32-битных
+/// (armhf). Читаем с запасом и только первые пять полей (size_t).
+pub fn collect(ctx: &Ctx, out: &mut String) {
+    let mounts = mount_counts();
+    let mut buf = [0u8; 256];
+    let mut rendered = String::new();
+
+    for line in fs::read_to_string("/proc/mounts").unwrap_or_default().lines() {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f.len() < 3 {
+            continue;
+        }
+        let (dev, mp, fstype) = (f[0], f[1], f[2]);
+        if !is_real_fs(fstype) || mounts.get(mp).copied().unwrap_or(1) > 1 {
+            continue;
+        }
+        let Ok(c) = CString::new(mp) else { continue };
+        if unsafe { statvfs(c.as_ptr(), buf.as_mut_ptr()) } != 0 {
+            continue;
+        }
+        let rd = |off: usize| u64::from_le_bytes(buf[off..off + 8].try_into().unwrap());
+        let frsize = rd(8);
+        let blocks = rd(16);
+        let bavail = rd(32);
+        if blocks == 0 || frsize == 0 {
+            continue;
+        }
+        let size = blocks.saturating_mul(frsize) as f64;
+        let free = bavail.saturating_mul(frsize) as f64;
+        let used = (size - free).max(0.0);
+        let lbl = format!(
+            "mountpoint=\"{}\",fstype=\"{}\",device=\"{}\"",
+            esc(mp),
+            esc(fstype),
+            esc(dev)
+        );
+        metric(&mut rendered, ctx, "zporter_filesystem_size_bytes", &lbl, size);
+        metric(&mut rendered, ctx, "zporter_filesystem_used_bytes", &lbl, used);
+        metric(&mut rendered, ctx, "zporter_filesystem_free_bytes", &lbl, free);
+        metric(&mut rendered, ctx, "zporter_filesystem_used_ratio", &lbl, used / size);
+    }
+
+    if !rendered.is_empty() {
+        mtype(out, "zporter_filesystem_size_bytes", "gauge");
+        mtype(out, "zporter_filesystem_used_bytes", "gauge");
+        mtype(out, "zporter_filesystem_free_bytes", "gauge");
+        mtype(out, "zporter_filesystem_used_ratio", "gauge");
+        out.push_str(&rendered);
+    }
+}

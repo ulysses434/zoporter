@@ -1,0 +1,7 @@
+# Кросс-сборка musl через rust-lld без внешних тулчейнов (см. tools/lld-wrap.sh).
+# Абсолютный путь генерирован для этого воркспейса; при переносе проекта обнови его.
+[target.aarch64-unknown-linux-musl]
+linker = "/home/a-aleksandrov/zoporter/tools/lld-wrap.sh"
+
+[target.armv7-unknown-linux-musleabihf]
+linker = "/home/a-aleksandrov/zoporter/tools/lld-wrap.sh"

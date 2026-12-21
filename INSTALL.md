@@ -1,0 +1,78 @@
+# Установка zoporter — короткая инструкция
+
+## Вариант A: одна машина, с готового бинаря (2 минуты)
+
+1. Узнай архитектуру машины:
+   ```sh
+   uname -m
+   ```
+   | `uname -m` | брать файл |
+   |---|---|
+   | `aarch64` (Orange Pi 5/Zero 2W/3, ARM-серверы) | `dist/zoporter-aarch64-linux-musl` |
+   | `armv7l` (старые 32-бит платы: OPI PC Plus и пр.) | `dist/zoporter-armv7-linux-musleabihf` |
+   | `x86_64` (серверы, десктопы) | `dist/zoporter-x86_64-linux-musl` |
+
+2. Скопируй бинарь и скрипт установки на машину:
+   ```sh
+   scp dist/zoporter-aarch64-linux-musl deploy/install-local.sh user@machine:
+   ```
+
+3. На машине — установка одной командой:
+   ```sh
+   sudo sh install-local.sh zoporter-aarch64-linux-musl
+   ```
+   Скрипт положит бинарь в `/usr/local/bin/zoporter`, создаст systemd-сервис,
+   включит автозапуск и покажет статус. Сервис слушает порт **5500**.
+
+4. Проверка (с любой машины):
+   ```sh
+   curl -s http://machine:5500/healthz          # ok
+   curl -s http://machine:5500/metrics | head   # метрики
+   systemctl status zoporter                    # состояние сервиса
+   ```
+
+## Вариант B: сразу весь парк
+
+1. Пропиши машины в `boards.txt` (формат `user@host:архитектура`, арх: `aarch64|armv7|x86_64`):
+   ```
+   opi5-0:aarch64
+   opi-h3-1:armv7
+   srv01:x86_64
+   ```
+2. Раскатка:
+   ```sh
+   deploy/deploy-linux.sh boards.txt
+   ```
+
+## Подключение к VictoriaMetrics
+
+vmagent скрейпит каждую машину раз в секунду — фрагмент конфига в
+`deploy/scrape-zoporter.yaml` (добавь свои targets и подключи через
+`vmagent -promscrape.config=...`).
+
+## Обновление версии
+
+```sh
+scp dist/zoporter-aarch64-linux-musl user@machine:zoporter.new
+ssh user@machine 'sudo install -m755 zoporter.new /usr/local/bin/zoporter && rm zoporter.new && sudo systemctl restart zoporter'
+```
+Конфигурация (параметры запуска) живёт в `/etc/systemd/system/zoporter.service`
+(строка `ExecStart=`), после правок: `sudo systemctl daemon-reload && sudo systemctl restart zoporter`.
+
+## Сборка из исходников (разработчику)
+
+```sh
+cargo build --release --target x86_64-unknown-linux-musl
+cargo build --release --target aarch64-unknown-linux-musl
+cargo build --release --target armv7-unknown-linux-musleabihf
+```
+Зависимости — только сам Rust (rustup). Для ARM-кросса линкер — `rust-lld`
+через `tools/lld-wrap.sh` (уже прописан в `.cargo/config.toml`; там
+**абсолютный путь** — при переносе проекта обнови его).
+
+## Частые проблемы
+
+- **Порт занят** — поменяй `--listen` в ExecStart на другой (например `:9285`).
+- **Нет systemd** (древние образы) — запускай вручную: `zoporter & ` или через `procd`/`runsv`.
+- **Температур нет** — на некоторых ядрах сенсоры не выведены в `/sys/class/hwmon` и `thermal_zone`; проверь `ls /sys/class/hwmon` и `ls /sys/class/thermal`.
+- **Виден шум docker-сетей** — по умолчанию вырезаны `lo, veth*, docker*, br-*, tunl*, tap*, kube*, flannel*, cni*`.

@@ -1,0 +1,15 @@
+global:
+  external_labels:
+    park: dev-stand
+
+scrape_configs:
+  - job_name: zoporter
+    scrape_interval: 1s
+    scrape_timeout: 900ms
+    static_configs:
+      - targets: ['host.docker.internal:5500']
+
+  - job_name: cadvisor
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['cadvisor:8080']

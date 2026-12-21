@@ -1,0 +1,20 @@
+[Unit]
+Description=zoporter — lightweight metrics exporter
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/zoporter --listen 0.0.0.0:5500 --interval-secs 1
+Restart=always
+RestartSec=2
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+MemoryMax=64M
+CPUWeight=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

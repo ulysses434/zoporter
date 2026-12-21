@@ -1,0 +1,106 @@
+# zoporter
+
+Лёгкий экспортёр метрик для зоопарка машин: Orange Pi (H3…RK3588), x86-серверы, десктопы.
+Pull-модель, полностью совместим с VictoriaMetrics / vmagent / Prometheus text format.
+
+**v0.1.0 — Linux-MVP.** macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
+
+## Зачем, если есть node_exporter
+
+- `node_load1/5/15` — это ядровое экспоненциальное сглаживание (τ≈60/300/900 с),
+  обновляемое раз в 5 секунд. Скрейп хоть каждый метр — увидишь среднее за минуту.
+  zoporter отдаёт **мгновенную нагрузку** (задачи R+D) и собственный EWMA с окнами 10/30/60 с.
+- zoporter собирает метрики **внутренним тикером раз в 1 с** и отдаёт готовый снимок:
+  скрейп не влияет на качество сэмплирования.
+- Сырые счётчики (для честного `rate()`) + производные за тик (для плавного графика) — рядом.
+- Статический бинарь ~0.5 МБ, RSS 2–4 МБ, 0 зависимостей, CPU ~0.2%.
+
+## Метрики (префикс `zporter_`)
+
+| Метрика | Тип | Метки | Источник |
+|---|---|---|---|
+| `cpu_seconds_total` | counter | cpu, mode | /proc/stat (jiffies) |
+| `cpu_usage_pct`, `cpu_iowait_pct`, `cpu_steal_pct` | gauge | cpu | дельта за тик |
+| `cpu_sched_busy_seconds_total` ⚠ | counter | cpu | /proc/schedstat, наносекунды (поле cpu_busy подтверждено; cpu_idlet — семантика под вопросом, только сырой счётчик) |
+| `load_seconds` | gauge | window, kind=kernel/ewma | /proc/loadavg + наш EWMA(10s/30s/60s) |
+| `load_instant_tasks` | gauge | — | procs_running+procs_blocked |
+| `temperature_celsius` | gauge | chip, input, label | /sys/class/hwmon → fallback thermal_zone |
+| `fan_rpm`, `fan_pwm_duty` | gauge | chip, input | hwmon |
+| `cpu_scaling_frequency_{,min_,max_}hertz`, `cpu_frequency_{min,max}_hertz`, `cpu_frequency_performance_governed` | gauge | policy | cpufreq DVFS (по конвенции node_exporter) |
+| `cpu_throttle_events_total` | counter | level | thermal_throttle (x86): реальные троттлинг-события |
+| `memory_bytes` | gauge | kind | /proc/meminfo (12 полей) |
+| `vmstat_total` | counter | field | pswp*, pgscan_direct, compact_stall, oom_kill — замена PSI |
+| `disk_{reads,writes}_total`, `disk_{read,write}_bytes_total`, `disk_io_time_seconds_total` | counter | device | /proc/diskstats (только базовые устройства: sd*/vd*/nvmeNnM/mmcblkN/xvd*) |
+| `disk_inflight` | gauge | device | |
+| `disk_ops_per_sec`, `disk_bytes_per_sec` | gauge | device, direction | дельты за тик |
+| `disk_io_util_pct`, `disk_await_ms`, `disk_queue_avg` | gauge | device | дельты за тик |
+| `net_{bytes,packets,errs,drops}_total` | counter | device, direction | /proc/net/dev (кроме lo/veth*/docker*/br-*/tunl*/tap*/kube*/flannel*/cni*) |
+| `net_bytes_per_sec` | gauge | device, direction | дельты за тик |
+| `build_info` | gauge | version, os, arch, board | device-tree → DMI |
+| `uptime_seconds` | gauge | — | /proc/uptime |
+| `sample_interval_seconds`, `collect_duration_seconds`, `ticks_total`, `collect_failures_total` | gauge/counter | — | самодиагностика: видно залипания тика (SD-карта, стоп-мир) |
+
+## Сборка
+
+```sh
+cargo build --release                                     # хост
+cargo build --release --target x86_64-unknown-linux-musl  # x86-серверы, статик
+# для ARM нужен zig-cc как линкер (см. .cargo/config.toml):
+cargo build --release --target aarch64-unknown-linux-musl       # OPI 5/Zero 2W/3, ARM-серверы
+cargo build --release --target armv7-unknown-linux-musleabihf   # OPI PC Plus и прочий 32-bit
+```
+
+## Запуск
+
+```sh
+zoporter --help
+zoporter --once                      # один снимок в stdout — диагностика платы без vmagent
+zoporter --listen 0.0.0.0:5500 --interval-secs 1 --label role=opi
+```
+
+- `--listen` — адрес `/metrics` (по умолчанию `0.0.0.0:5500`)
+- `--interval-secs` — период сбора, 1..60 (по умолчанию 1)
+- `--instance` — метка instance (по умолчанию hostname)
+- `--label k=v` — дополнительная метка на все серии (повторяемо), удобно для `role=`, `site=`
+- `--once` — два тика с паузой 300 мс и печать в stdout
+
+`GET /metrics` — метрики, `GET /healthz` — ok, `GET /` — заглушка.
+
+## Развёртывание (Linux)
+
+Кратко и по шагам — **[INSTALL.md](INSTALL.md)**.
+
+```sh
+scp target/aarch64-unknown-linux-musl/release/zoporter opi5-0:
+ssh opi5-0 'sudo install -m755 zoporter /usr/local/bin/ && sudo cp zoporter.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now zoporter'
+# быстрая проверка перед systemd:
+ssh opi5-0 './zoporter --once | less'
+```
+
+`deploy/zoporter.service` — юнит с Nice=10, MemoryMax=64M, ProtectSystem=strict.
+
+## vmagent
+
+```yaml
+# deploy/scrape-zoporter.yaml → подключить через -promscrape.config
+scrape_configs:
+  - job_name: zoporter
+    scrape_interval: 1s
+    scrape_timeout: 900ms
+    static_configs:
+      - targets: ['opi5-0:5500', 'opi-h3-1:5500', 'srv-x86:5500']
+```
+
+Хранение: ~150–350 серий/машина; при 1s-скрейпе VM сжимает это без проблем,
+но при большом парке можно `scrape_interval: 3s` — внутренние метрики-дельты
+ot этого не тупеют (тик экспортёра остаётся 1с, `rate()` по счётчикам тоже).
+
+## Планка v1.1
+
+- macOS-бэкенд: mach host_processor_info / HOST_SCHED_INFO / VM statistics,
+  getifaddrs — рукописно; диск — sysinfo; температуры — SMC (creйт `smc`,
+  карты ключей Intel/Apple Silicon, авто-детект по hw.model)
+- push-режим в VictoriaMetrics `POST /api/v1/import/prometheus` (plaintext, без protobuf)
+- PSI-коллектор (если CONFIG_PSI=y)
+- IPMI (серверные корпуса), SMART
+- TOML-конфиг вместо одних флагов

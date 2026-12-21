@@ -1,0 +1,15 @@
+# Пример конфига vmagent для парка zoporter.
+# Запуск: vmagent -promscrape.config=scrape-zoporter.yaml -remoteWrite.url=http://vm:8428/api/v1/write
+global:
+  external_labels:
+    park: home
+
+scrape_configs:
+  - job_name: zoporter
+    scrape_interval: 1s
+    scrape_timeout: 900ms
+    static_configs:
+      - targets:
+          - 'opi5-0:5500'
+          # - 'opi-h3-1:5500'
+          # - 'srv-x86:5500'

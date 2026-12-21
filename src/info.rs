@@ -1,0 +1,49 @@
+use crate::util::{esc, metric, mtype, read_str, Ctx};
+
+/// Паспорт машины для зоопарка: device-tree (ARM/SBC) -> DMI (серверы x86) -> unknown
+pub fn board() -> String {
+    if let Some(m) = read_str("/proc/device-tree/model") {
+        let m = m.trim_matches('\0').trim();
+        if !m.is_empty() {
+            return esc(m);
+        }
+    }
+    if let Some(m) = read_str("/sys/class/dmi/id/product_name") {
+        let m = m.trim();
+        if !m.is_empty() {
+            return esc(m);
+        }
+    }
+    "unknown".to_string()
+}
+
+pub fn hostname() -> String {
+    read_str("/proc/sys/kernel/hostname")
+        .map(|s| s.trim().to_string())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+pub fn collect(board: &str, ip: &str, role: &str, ctx: &Ctx, out: &mut String) {
+    mtype(out, "zporter_build_info", "gauge");
+    metric(
+        out,
+        ctx,
+        "zporter_build_info",
+        &format!(
+            "version=\"{}\",os=\"{}\",arch=\"{}\",board=\"{}\",ip=\"{}\",host_role=\"{}\"",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            board,
+            ip,
+            role
+        ),
+        1.0,
+    );
+    mtype(out, "zporter_uptime_seconds", "gauge");
+    if let Some(u) = read_str("/proc/uptime") {
+        if let Some(v) = u.split_whitespace().next().and_then(|t| t.parse::<f64>().ok()) {
+            metric(out, ctx, "zporter_uptime_seconds", "", v);
+        }
+    }
+}

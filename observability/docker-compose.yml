@@ -1,0 +1,57 @@
+services:
+  victoria:
+    image: victoriametrics/victoria-metrics:v1.110.0
+    container_name: zt-victoria
+    restart: unless-stopped
+    command: ["-storageDataPath=/storage", "-retentionPeriod=30d", "-httpListenAddr=:8428"]
+    volumes: [victoria-data:/storage]
+    ports: ["8428:8428"]
+
+  vmagent:
+    image: victoriametrics/vmagent:v1.110.0
+    container_name: zt-vmagent
+    restart: unless-stopped
+    command: ["-promscrape.config=/etc/vmagent/scrape.yml",
+              "-remoteWrite.url=http://victoria:8428/api/v1/write",
+              "-httpListenAddr=:8429"]
+    volumes: ["./scrape.yml:/etc/vmagent/scrape.yml:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8429:8429"]
+    depends_on: [victoria]
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: zt-grafana
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["8081:3000"]
+    depends_on: [victoria]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    container_name: zt-cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices: [/dev/kmsg]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    environment:
+      DOCKER_API_VERSION: "1.44"
+    command: ["-docker_only=true", "-store_container_labels=false", "-housekeeping_interval=5s"]
+    ports: ["8088:8080"]
+
+volumes:
+  victoria-data:
+  grafana-data:
