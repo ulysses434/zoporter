@@ -1,0 +1,76 @@
+# Бенч конкурентов: тот же хост, тот же наблюдатель (cAdvisor), та же методика.
+# Все агенты — свои контейнеры с host-данными так, как это задумано авторами.
+# Подъём: docker compose up -d ; замер: python3 measure.py ; снос: down -v
+services:
+  netdata:
+    image: netdata/netdata:latest
+    container_name: zt-bench-netdata
+    restart: unless-stopped
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+    environment:
+      DO_NOT_TRACK: "1"
+      NETDATA_DISABLE_TELEMETRY: "true"
+    ports: ["19999:19999"]
+
+  telegraf:
+    image: telegraf:latest
+    container_name: zt-bench-telegraf
+    restart: unless-stopped
+    user: root
+    volumes:
+      - ./telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+    environment:
+      HOST_PROC: /host/proc
+      HOST_SYS: /host/sys
+      HOST_MOUNT_PREFIX: /host
+
+  glances:
+    image: nicolargo/glances:latest
+    container_name: zt-bench-glances
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+      - ./glances.conf:/root/.config/glances/glances.conf:ro
+    environment:
+      GLANCES_OPT: "-w"
+      GLANCES_CONFIG_PATH: /root/.config/glances
+    ports: ["61208:61208"]
+
+  beszel-hub:
+    image: henrygd/beszel
+    container_name: zt-bench-beszel-hub
+    restart: unless-stopped
+    volumes: [beszel-data:/beszel_data]
+    environment:
+      DISABLE_SIGNUPS: "false"
+      METRICS_COLLECTION: "true"
+      BESZEL_ADMIN_EMAIL: "bench@zoporter.local"
+      BESZEL_ADMIN_PASSWORD: "benchpass12345"
+    ports: ["8090:8090"]
+
+  beszel-agent:
+    image: henrygd/beszel-agent
+    container_name: zt-bench-beszel-agent
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+      - ./keys:/keys:ro
+    environment:
+      # публичный ключ bench-системы (beszel.key.pub рядом); hub опрашивает каждые 10с
+      KEY_FILE: /keys/beszel.key.pub
+      LISTEN: "45876"
+      EXTRA_HOSTS: "beszel-hub"
+
+volumes:
+  beszel-data:

@@ -16,6 +16,19 @@ macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
   скрейп не влияет на качество сэмплирования.
 - Сырые счётчики (для честного `rate()`) + производные за тик (для плавного графика) — рядом.
 - Статический бинарь ~0.5 МБ, RSS 2–4 МБ, 0 зависимостей, CPU ~0.2%.
+  Честный бенч против node_exporter/netdata/telegraf/glances/beszel —
+  в **[observability/bench/BENCH.md](observability/bench/BENCH.md)**.
+
+## Как устроен
+
+Один поток-тикер (`sleep_until` по `Instant`): раз в секунду читает `/proc`+`/sys`,
+считает дельты/производные и собирает **готовый текст `/metrics` в `Arc<String>`**.
+HTTP-поток только отдаёт строку — скрейп не влияет на точность сэмплирования
+(0.3 мс на выдачу, 0 аллокаций в пути). Модули: cpu/load/thermal/freq/mem/disk/net/fs/statvfs/info.
+Контейнерный режим (v0.3.0): `--path-rootfs /host` — все пути через префикс;
+`/proc/net` и mounts читаются от pid 1 (иначе увиделся бы netns/mountns контейнера),
+hostname — из `/host/etc/hostname`. На хосте живёт либо юнитом, либо контейнером
+`scratch` ~450 КБ (см. INSTALL.md).
 
 ## Метрики (префикс `zoporter_`)
 
