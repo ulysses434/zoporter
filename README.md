@@ -39,7 +39,7 @@ hostname — из `/host/etc/hostname`. На хосте живёт либо юн
 | `cpu_sched_busy_seconds_total` ⚠ | counter | cpu | /proc/schedstat, наносекунды (поле cpu_busy подтверждено; cpu_idlet — семантика под вопросом, только сырой счётчик) |
 | `load_seconds` | gauge | window, kind=kernel/ewma | /proc/loadavg + наш EWMA(10s/30s/60s) |
 | `load_instant_tasks` | gauge | — | procs_running+procs_blocked |
-| `temperature_celsius` | gauge | chip, input, label | /sys/class/hwmon → fallback thermal_zone |
+| `temperature_celsius`, `temperature_crit_celsius`, `temperature_max_celsius` | gauge | chip, input, label | /sys/class/hwmon + thermal_zone (всегда); пороги crit/max/trip — для алертов; sentinel-мусор (65535000) фильтруется |
 | `fan_rpm`, `fan_pwm_duty` | gauge | chip, input | hwmon |
 | `cpu_scaling_frequency_{,min_,max_}hertz`, `cpu_frequency_{min,max}_hertz`, `cpu_frequency_performance_governed` | gauge | policy | cpufreq DVFS (по конвенции node_exporter) |
 | `cpu_throttle_events_total` | counter | level | thermal_throttle (x86): реальные троттлинг-события |
