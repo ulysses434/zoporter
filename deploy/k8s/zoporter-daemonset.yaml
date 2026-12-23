@@ -1,0 +1,61 @@
+# zoporter на нодах Kubernetes: DaemonSet + скрейп с VM/vmagent.
+#
+# Образ: собери tools/make-image.sh <arch> и залей в свой registry
+# (для мультиарх-нод — manifest-list по тем же тегам).
+#
+# Быстрая проверка без registry:
+#   docker save zoporter:0.4.0 | <node> ctr -n k8s.io images import -
+#
+# Скрейп (vmagent): role: pod + ниже аннотации, либо role: endpoints для Service.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: zoporter
+  namespace: monitoring
+  labels: { app: zoporter }
+spec:
+  selector:
+    matchLabels: { app: zoporter }
+  template:
+    metadata:
+      labels: { app: zoporter }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5500"
+        prometheus.io/path: "/metrics"
+    spec:
+      hostNetwork: true              # метрики и instance = IP ноды
+      priorityClassName: system-cluster-critical
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: zoporter
+          image: zoporter:0.4.0
+          imagePullPolicy: IfNotPresent
+          args: ["--path-rootfs", "/host", "--listen", "0.0.0.0:5500"]
+          ports:
+            - { name: metrics, containerPort: 5500, hostPort: 5500 }
+          volumeMounts:
+            - { name: host, mountPath: /host, readOnly: true, mountPropagation: HostToContainer }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits:   { cpu: 100m, memory: 64Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 5500 }
+            periodSeconds: 5
+      volumes:
+        - name: host
+          hostPath: { path: /, type: Directory }
+      tolerations:                    # снимать и с control-plane/GPU/запятнанных нод
+        - operator: Exists
+---
+# Service для vmagent role: endpoints (по одному эндпоинту на ноду)
+apiVersion: v1
+kind: Service
+metadata:
+  name: zoporter
+  namespace: monitoring
+  labels: { app: zoporter }
+spec:
+  clusterIP: None                     # headless — endpoints = поды
+  selector: { app: zoporter }
+  ports: [{ name: metrics, port: 5500, targetPort: 5500 }]

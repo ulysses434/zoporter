@@ -1,6 +1,6 @@
 use std::time::Instant;
 use crate::util::{metric, mtype, Ctx};
-use crate::{cpu, disk, freq, fs, info, load, mem, net, thermal};
+use crate::{containers, cpu, disk, freq, fs, info, load, mem, net, thermal};
 
 pub struct Sampler {
     cpu: cpu::Cpu,
@@ -64,6 +64,7 @@ impl Sampler {
         ok &= mem::collect(ctx, &mut out);
         mem::vmstat(ctx, &mut out);
         fs::collect(ctx, &mut out);
+        containers::collect(ctx, &mut out);
         ok &= self.disk.collect(dt, ctx, &mut out);
         ok &= self.net.collect(dt, ctx, &mut out);
         info::collect(&self.board, &self.ip, &self.role, ctx, &mut out);

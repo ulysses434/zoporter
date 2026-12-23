@@ -2990,6 +2990,130 @@
   {
    "id": 53,
    "type": "timeseries",
+   "title": "Контейнеры: CPU counter (cgroup v2 vs cAdvisor)",
+   "description": "zoporter читает cpu.stat напрямую из cgroup v2; cAdvisor — тот же источник, но через свой парсер. Ключ: первые 12 hex контейнера.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 202
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "sum by(kind,id)(rate(zoporter_container_cpu_seconds_total[$__rate_interval]))",
+     "legendFormat": "z {{kind}} {{id}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "sum by(short)(rate(label_replace(container_cpu_usage_seconds_total{name!=\"\",image!=\"\"}, \"short\", \"$1\", \"id\", \".*([0-9a-f]{12})$\")[$__rate_interval]))",
+     "legendFormat": "n {{short}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 54,
+   "type": "timeseries",
+   "title": "Контейнеры: память, байт",
+   "description": "memory.current (anon+cache+slab кгрупа) против working set cAdvisor: ожидаем z ≥ n на величину page cache.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 202
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zoporter_container_memory_bytes",
+     "legendFormat": "z {{kind}} {{id}} (usage)",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "sum by(short)(label_replace(container_memory_working_set_bytes{name!=\"\",image!=\"\"}, \"short\", \"$1\", \"id\", \".*([0-9a-f]{12})$\"))",
+     "legendFormat": "n {{short}} (working set)",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 55,
+   "type": "timeseries",
    "title": "Длительность сбора: collect_duration vs scrape_duration",
    "description": "У node_exporter v1.8 per-scrape duration не экспортируется без доп. hook'ов — сравниваем только кривую zoporter (типично < 1 мс) и реальное потребление ниже.",
    "datasource": {
@@ -3000,7 +3124,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 202
+    "y": 210
    },
    "targets": [
     {
@@ -3042,7 +3166,7 @@
    }
   },
   {
-   "id": 54,
+   "id": 56,
    "type": "timeseries",
    "title": "CPU экспортёров, % ядра",
    "description": "zoporter: доля времени в коллекторах. node: реальный процессор всех горутин (скрейп-обработчик тоже). Ожидание: обе доли порядка десятых долей %.",
@@ -3054,7 +3178,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 202
+    "y": 210
    },
    "targets": [
     {
@@ -3104,7 +3228,7 @@
    }
   },
   {
-   "id": 55,
+   "id": 57,
    "type": "timeseries",
    "title": "RAM экспортёров, байт",
    "description": "process RSS против cAdvisor-наблюдения за тем же контейнером — заодно перекрёстная проверка cAdvisor.",
@@ -3116,7 +3240,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 210
+    "y": 218
    },
    "targets": [
     {
@@ -3166,7 +3290,7 @@
    }
   },
   {
-   "id": 56,
+   "id": 58,
    "type": "timeseries",
    "title": "tick / failures (самочувствие zoporter)",
    "description": "",
@@ -3178,7 +3302,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 210
+    "y": 218
    },
    "targets": [
     {
@@ -3236,7 +3360,7 @@
    }
   },
   {
-   "id": 57,
+   "id": 59,
    "type": "timeseries",
    "title": "RSS экспортёров, байт (cAdvisor видит контейнеры; zoporter — вне docker)",
    "description": "zoporter живёт вне docker — его RSS/VmRSS считаем скриптом compare-exporters.py напрямую из /proc.",
@@ -3248,7 +3372,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 218
+    "y": 226
    },
    "targets": [
     {

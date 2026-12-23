@@ -1,3 +1,4 @@
+mod containers;
 mod cpu;
 mod disk;
 mod freq;

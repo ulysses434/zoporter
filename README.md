@@ -52,6 +52,7 @@ hostname — из `/host/etc/hostname`. На хосте живёт либо юн
 | `net_{bytes,packets,errs,drops}_total` | counter | device, direction | /proc/net/dev (кроме lo/veth*/docker*/br-*/tunl*/tap*/kube*/flannel*/cni*) |
 | `net_bytes_per_sec` | gauge | device, direction | дельты за тик |
 | `filesystem_{size,used,free}_bytes`, `filesystem_used_ratio` | gauge | mountpoint, fstype, device | statvfs по реальным ФС (псевдо/bind отсечены) |
+| `container_cpu_seconds_total`, `container_memory_bytes`, `container_processes`, `container_psi_some_avg10`, `container_io_bytes_total` | counter/gauge | kind(docker/containerd/crio/pod), id, qos, pod_uid, pod, namespace | cgroup v2 напрямую (v0.4.0): без docker socket и kubelet API; pod_uid/qos из имён kubepods-срезов |
 | `build_info` | gauge | version, os, arch, board, ip, host_role | device-tree → DMI + флаги `--ip`/`--role` |
 | `uptime_seconds` | gauge | — | /proc/uptime |
 | `sample_interval_seconds`, `collect_duration_seconds`, `ticks_total`, `collect_failures_total` | gauge/counter | — | самодиагностика: видно залипания тика (SD-карта, стоп-мир) |
@@ -108,6 +109,18 @@ systemd-юнит (`--network=host`, bind корня `/host:ro`) и включи�
 для машин без контейнерного рантайма; `--path-rootfs` там не нужен.
 
 ## vmagent
+
+## Kubernetes
+
+`deploy/k8s/zoporter-daemonset.yaml` — DaemonSet по одному поду на ноду:
+`hostNetwork` + `hostPort 5500`, bind корня `/host:ro` + тот же
+`--path-rootfs /host`, лимиты 100m/64Mi, толерации ко всем узлам, headless
+Service для `kubernetes_sd role: endpoints`. В k8s-режиме дополнительно
+работает cgroup-коллектор (v0.4.0): видно CPU/RAM/PSI/IO каждого контейнера
+рантайма и агрегаты подов с `pod_uid`/`qos`/`namespace` — без docker socket,
+kubelet API и вообще прав. Скрейп — аннотациями `prometheus.io/*` (уже в манифесте)
+или endpoints; `kube-state-metrics` остаётся источником имён/статусов подов,
+zoporter — источник чисел с ноды.
 
 ```yaml
 # deploy/scrape-zoporter.yaml → подключить через -promscrape.config
