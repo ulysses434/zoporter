@@ -44,8 +44,8 @@
 
 1. На сборочной машине — образ для нужной архитектуры:
    ```sh
-   tools/make-image.sh aarch64-unknown-linux-musl zoporter:0.5.0
-   docker save -o zoporter.tar zoporter:0.5.0
+   tools/make-image.sh aarch64-unknown-linux-musl zoporter:0.6.0
+   docker save -o zoporter.tar zoporter:0.6.0
    ```
 
 2. Перенеси образ и скрипт, запусти установку:

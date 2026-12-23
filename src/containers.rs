@@ -21,12 +21,20 @@ fn is_hex(s: &str, n: usize) -> bool {
 fn container_of(name: &str) -> Option<(&'static str, &str)> {
     fn hex(s: &str) -> Option<&str> {
         let h = s.strip_suffix(".scope").unwrap_or(s);
-        if is_hex(h, 64) { Some(&h[..12]) } else { None }
+        if is_hex(h, 64) {
+            Some(&h[..12])
+        } else {
+            None
+        }
     }
     if let Some(rest) = name.strip_prefix("docker-") {
         return hex(rest).map(|id| ("docker", id));
     }
-    for (pre, kind) in [("cri-containerd-", "containerd"), ("cri-crio-", "crio"), ("cri-o-", "crio")] {
+    for (pre, kind) in [
+        ("cri-containerd-", "containerd"),
+        ("cri-crio-", "crio"),
+        ("cri-o-", "crio"),
+    ] {
         if let Some(rest) = name.strip_prefix(pre) {
             return hex(rest).map(|id| (kind, id));
         }
@@ -88,7 +96,11 @@ fn stat_key(text: &str, key: &str) -> Option<u64> {
 /// some avg10=0.15 avg60=... total=... -> 0.15
 fn pressure_avg10(text: &str) -> Option<f64> {
     let some = text.lines().find(|l| l.starts_with("some"))?;
-    some.split_whitespace().nth(1)?.strip_prefix("avg10=")?.parse().ok()
+    some.split_whitespace()
+        .nth(1)?
+        .strip_prefix("avg10=")?
+        .parse()
+        .ok()
 }
 
 fn pressure(dir: &str, file: &str) -> Option<f64> {
@@ -111,7 +123,15 @@ fn io_totals(text: &str) -> (u64, u64) {
 }
 
 fn emit_leaf(path: &str, kind: &str, id: &str, p: &Option<PodCtx>, ctx: &Ctx, out: &mut String) {
-    let pod = |k: &PodCtx| format!(",qos=\"{}\",pod_uid=\"{}\",pod=\"{}\",namespace=\"{}\"", esc(&k.qos), esc(&k.uid), esc(&k.pod), esc(&k.ns));
+    let pod = |k: &PodCtx| {
+        format!(
+            ",qos=\"{}\",pod_uid=\"{}\",pod=\"{}\",namespace=\"{}\"",
+            esc(&k.qos),
+            esc(&k.uid),
+            esc(&k.pod),
+            esc(&k.ns)
+        )
+    };
     let lbl = match p {
         Some(k) => format!("kind=\"{kind}\",id=\"{id}\"{}", pod(k)),
         None => format!("kind=\"{kind}\",id=\"{id}\""),
@@ -119,32 +139,121 @@ fn emit_leaf(path: &str, kind: &str, id: &str, p: &Option<PodCtx>, ctx: &Ctx, ou
 
     if let Some(cpu) = read_str(&format!("{path}/cpu.stat")) {
         if let Some(us) = stat_key(&cpu, "usage_usec") {
-            metric(out, ctx, "zoporter_container_cpu_seconds_total", &lbl, us as f64 / 1e6);
+            metric(
+                out,
+                ctx,
+                "zoporter_container_cpu_seconds_total",
+                &lbl,
+                us as f64 / 1e6,
+            );
+        }
+        // throttled_usec > 0 значит cgroup упирался в CFS-квоту (лимит CPU) —
+        // ровно то, для чего у cAdvisor есть container_cpu_cfs_throttled_*
+        if let Some(us) = stat_key(&cpu, "throttled_usec") {
+            if us > 0 {
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_container_cpu_throttled_seconds_total",
+                    &lbl,
+                    us as f64 / 1e6,
+                );
+            }
+        }
+        if let Some(n) = stat_key(&cpu, "nr_throttled") {
+            if n > 0 {
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_container_cpu_throttled_periods_total",
+                    &lbl,
+                    n as f64,
+                );
+            }
         }
     }
     // usage — вся текущая память cgroup (memory.current), rss — только анонимная
     // (anon из memory.stat). Те же смыслы, что у cAdvisor.
     if let Some(m) = read_u64_at(&format!("{path}/memory.current")) {
-        metric(out, ctx, "zoporter_container_memory_usage_bytes", &lbl, m as f64);
+        metric(
+            out,
+            ctx,
+            "zoporter_container_memory_usage_bytes",
+            &lbl,
+            m as f64,
+        );
     }
     if let Some(st) = read_str(&format!("{path}/memory.stat")) {
         if let Some(anon) = stat_key(&st, "anon") {
-            metric(out, ctx, "zoporter_container_memory_rss_bytes", &lbl, anon as f64);
+            metric(
+                out,
+                ctx,
+                "zoporter_container_memory_rss_bytes",
+                &lbl,
+                anon as f64,
+            );
         }
     }
     if let Some(pr) = read_u64_at(&format!("{path}/pids.current")) {
         metric(out, ctx, "zoporter_container_processes", &lbl, pr as f64);
     }
     if let Some(v) = pressure(path, "cpu.pressure") {
-        metric(out, ctx, "zoporter_container_psi_some_avg10", &format!("{lbl},resource=\"cpu\""), v);
+        metric(
+            out,
+            ctx,
+            "zoporter_container_psi_some_avg10",
+            &format!("{lbl},resource=\"cpu\""),
+            v,
+        );
     }
     if let Some(v) = pressure(path, "memory.pressure") {
-        metric(out, ctx, "zoporter_container_psi_some_avg10", &format!("{lbl},resource=\"memory\""), v);
+        metric(
+            out,
+            ctx,
+            "zoporter_container_psi_some_avg10",
+            &format!("{lbl},resource=\"memory\""),
+            v,
+        );
+    }
+    if let Some(v) = pressure(path, "io.pressure") {
+        metric(
+            out,
+            ctx,
+            "zoporter_container_psi_some_avg10",
+            &format!("{lbl},resource=\"io\""),
+            v,
+        );
+    }
+    // «под убили OOM-killer'ом» — главный алерт диагности к8s-парка
+    if let Some(ev) = read_str(&format!("{path}/memory.events")) {
+        if let Some(n) = stat_key(&ev, "oom_kill") {
+            if n > 0 {
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_container_oom_events_total",
+                    &lbl,
+                    n as f64,
+                );
+            }
+        }
     }
     if let Some(io) = read_str(&format!("{path}/io.stat")) {
         let (r, w) = io_totals(&io);
-        metric(out, ctx, "zoporter_container_io_bytes_total", &format!("{lbl},direction=\"r\""), r as f64);
-        metric(out, ctx, "zoporter_container_io_bytes_total", &format!("{lbl},direction=\"w\""), w as f64);
+        metric(
+            out,
+            ctx,
+            "zoporter_container_io_bytes_total",
+            &format!("{lbl},direction=\"r\""),
+            r as f64,
+        );
+        metric(
+            out,
+            ctx,
+            "zoporter_container_io_bytes_total",
+            &format!("{lbl},direction=\"w\""),
+            w as f64,
+        );
     }
 }
 
@@ -174,7 +283,14 @@ fn walk(dir: &str, depth: u8, p: &Option<PodCtx>, out: &mut String, ctx: &Ctx, n
             continue;
         }
         // служебные каталоги с дочерними cgroup'ами (включая kubepods-<qos>.slice)
-        if ["system.slice", "docker", "kubepods", "user.slice", "cri-containerd.slice"].contains(&name.as_str())
+        if [
+            "system.slice",
+            "docker",
+            "kubepods",
+            "user.slice",
+            "cri-containerd.slice",
+        ]
+        .contains(&name.as_str())
             || (name.starts_with("kubepods") && name.ends_with(".slice"))
         {
             walk(&full, depth + 1, &None, out, ctx, n);
@@ -215,15 +331,23 @@ pub fn collect(ctx: &Ctx, out: &mut String) -> bool {
     if body.is_empty() {
         return true; // v2 есть, контейнеров нет — не позоримся TYPE без серий
     }
-    mtype(out, "zoporter_container_cpu_seconds_total", "counter");
-    mtype(out, "zoporter_container_io_bytes_total", "counter");
-    for name in [
-        "zoporter_container_memory_usage_bytes",
-        "zoporter_container_memory_rss_bytes",
-        "zoporter_container_processes",
-        "zoporter_container_psi_some_avg10",
+    // TYPE — только для семейств, которые реально дали серии (io.stat/PSI/
+    // throttled/oom могут отсутствовать). throttled и oom отдаём только при
+    // ненулевых значениях: отсутствие серии = 0, кардинальность не раздуваем.
+    for (name, kind) in [
+        ("zoporter_container_cpu_seconds_total", "counter"),
+        ("zoporter_container_io_bytes_total", "counter"),
+        ("zoporter_container_cpu_throttled_seconds_total", "counter"),
+        ("zoporter_container_cpu_throttled_periods_total", "counter"),
+        ("zoporter_container_oom_events_total", "counter"),
+        ("zoporter_container_memory_usage_bytes", "gauge"),
+        ("zoporter_container_memory_rss_bytes", "gauge"),
+        ("zoporter_container_processes", "gauge"),
+        ("zoporter_container_psi_some_avg10", "gauge"),
     ] {
-        mtype(out, name, "gauge");
+        if body.contains(&format!("{name}{{")) {
+            mtype(out, name, kind);
+        }
     }
     out.push_str(&body);
     true
@@ -233,23 +357,34 @@ pub fn collect(ctx: &Ctx, out: &mut String) -> bool {
 mod tests {
     use super::*;
 
-    const H64: &str =
-        "4dc3a97c5f1e0d2b6a8f9c3e5d7b1a2c4e6f8a0b1c2d3e4f5a6b7c8d9e0f1a2b";
+    const H64: &str = "4dc3a97c5f1e0d2b6a8f9c3e5d7b1a2c4e6f8a0b1c2d3e4f5a6b7c8d9e0f1a2b";
 
     #[test]
     fn container_kinds() {
-        assert_eq!(container_of(&format!("docker-{H64}.scope")), Some(("docker", &H64[..12])));
+        assert_eq!(
+            container_of(&format!("docker-{H64}.scope")),
+            Some(("docker", &H64[..12]))
+        );
         assert_eq!(
             container_of(&format!("cri-containerd-{H64}.scope")),
             Some(("containerd", &H64[..12]))
         );
-        assert_eq!(container_of(&format!("cri-o-{H64}.scope")), Some(("crio", &H64[..12])));
-        assert_eq!(container_of(&format!("cri-crio-{H64}.scope")), Some(("crio", &H64[..12])));
+        assert_eq!(
+            container_of(&format!("cri-o-{H64}.scope")),
+            Some(("crio", &H64[..12]))
+        );
+        assert_eq!(
+            container_of(&format!("cri-crio-{H64}.scope")),
+            Some(("crio", &H64[..12]))
+        );
         assert_eq!(container_of(H64), Some(("runtime", &H64[..12])));
         assert_eq!(container_of("init.scope"), None);
         assert_eq!(container_of("system.slice"), None);
         assert_eq!(container_of("docker-abc.scope"), None); // короткий hex
-        assert_eq!(container_of(&format!("cri-containerd-{}zz.scope", &H64[..62])), None); // не hex
+        assert_eq!(
+            container_of(&format!("cri-containerd-{}zz.scope", &H64[..62])),
+            None
+        ); // не hex
     }
 
     #[test]
@@ -285,7 +420,10 @@ mod tests {
 
     #[test]
     fn parsers() {
-        assert_eq!(stat_key("usage_usec 1234567\nuser_usec 100", "usage_usec"), Some(1234567));
+        assert_eq!(
+            stat_key("usage_usec 1234567\nuser_usec 100", "usage_usec"),
+            Some(1234567)
+        );
         assert_eq!(stat_key("anon 4096\nfile 2048", "anon"), Some(4096));
         assert_eq!(stat_key("anon 4096\nfile 2048", "file"), Some(2048));
         assert_eq!(stat_key("anon 4096", "slab"), None);
@@ -293,14 +431,21 @@ mod tests {
         assert_eq!(stat_key("", "anon"), None);
 
         assert_eq!(
-            pressure_avg10("some avg10=0.15 avg60=1.20 avg300=3.40 total=999\nfull avg10=0.00 total=0"),
+            pressure_avg10(
+                "some avg10=0.15 avg60=1.20 avg300=3.40 total=999\nfull avg10=0.00 total=0"
+            ),
             Some(0.15)
         );
-        assert_eq!(pressure_avg10("full avg10=0.5 total=1\nsome avg10=0.00 total=0"), Some(0.0));
+        assert_eq!(
+            pressure_avg10("full avg10=0.5 total=1\nsome avg10=0.00 total=0"),
+            Some(0.0)
+        );
         assert_eq!(pressure_avg10("full avg10=0.5 total=1"), None);
         assert_eq!(pressure_avg10("some garbage\n"), None);
 
-        let (r, w) = io_totals("0:16 rbytes=1000 wbytes=2000 rios=1 wios=2\n8:0 rbytes=5 wbytes=0 rios=1 wios=0");
+        let (r, w) = io_totals(
+            "0:16 rbytes=1000 wbytes=2000 rios=1 wios=2\n8:0 rbytes=5 wbytes=0 rios=1 wios=0",
+        );
         assert_eq!((r, w), (1005, 2000));
         assert_eq!(io_totals("мусор"), (0, 0));
     }

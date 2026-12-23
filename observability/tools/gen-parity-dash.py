@@ -209,6 +209,10 @@ def build():
         ("Δ {{mountpoint}}", f"{Z}filesystem_used_bytes - on(mountpoint) "
                              f"({N}filesystem_size_bytes - {N}filesystem_avail_bytes)"),
     ], desc="Ожидание: 0…несколько МБ (резерв ext4 для root учитывается одинаково, если оба на f_bfree/f_bavail — смотри описание панели ratio)."))
+    P.append(ts("Inode used % (v0.6.0)", "percent", [
+        ("z {{mountpoint}}", f"100 * (1 - {Z}filesystem_files_free / {Z}filesystem_files_total)"),
+        ("n {{mountpoint}}", f"100 * (1 - {N}filesystem_files_free{{fstype!~\"tmpfs|overlay|squashfs|autofs\"}} / {N}filesystem_files{{fstype!~\"tmpfs|overlay|squashfs|autofs\"}})"),
+    ], desc="«Диск 40% занят, а писать нечем» — классика ext4 с миллионами мелких файлов. Alerт: > 90%."))
 
     # ---------------- Сеть ----------------
     P.append(row("Сеть (netdev)"))
@@ -231,6 +235,12 @@ def build():
         ("z drops {{device}}", f"{Z}net_drops_total"),
         ("n rx_drop {{device}}", f"{N}network_receive_drop_total{{{ndev}}}"),
     ]))
+    P.append(ts("Деградация TCP (v0.6.0, snmp/netstat)", "pps", [
+        ("z retrans", f"rate({Z}net_tcp_retrans_segs_total[$__rate_interval])"),
+        ("n retrans", f"rate({N}netstat_Tcp_RetransSegs[$__rate_interval])"),
+        ("z listen_overflows", f"rate({Z}net_tcp_listen_overflows_total[$__rate_interval])"),
+        ("n listen_overflows", f"rate({N}netstat_TcpExt_ListenOverflows[$__rate_interval])"),
+    ], desc="Ретраны = гниющая сеть/перегрузка линка; listen_overflows = приложение не успевает accept (лечится somaxconn/backlog)."))
 
     # ---------------- Частоты ----------------
     P.append(row("Частоты CPU (cpufreq)"))
@@ -285,6 +295,11 @@ def build():
         ("n pgsteal_kswapd", f"rate({N}vmstat_pgsteal_kswapd[$__rate_interval])"),
         ("n oom_kill", f"rate({N}vmstat_oom_kill[$__rate_interval])"),
     ], desc="vmstat-стресс-индикаторы; node запущен с расширенным --collector.vmstat.fields (pgscan/pgsteal/allocstall). У zoporter pgpg*/pgfault нет — задел в roadmap."))
+    P.append(ts("Хостовый PSI: some avg10, % (v0.6.0)", "percent", [
+        ("z cpu", f"{Z}psi_some_avg10{{resource=\"cpu\"}}"),
+        ("z memory", f"{Z}psi_some_avg10{{resource=\"memory\"}}"),
+        ("z io", f"{Z}psi_some_avg10{{resource=\"io\"}}"),
+    ], desc="Прямые stall-метрики /proc/pressure (ядро ≥4.20): какой процент времени задачи стоят. vmstat-слой выше — fallback для старых ядер. У node_exporter только total-секунды без avg — сравнивай rate()."))
     P.append(ts("context switches / forks (только node)", "reqps", [
         ("n ctxsw", f"rate({N}context_switches_total[$__rate_interval])"),
         ("n forks", f"rate({N}forks_total[$__rate_interval])"),
@@ -303,6 +318,10 @@ def build():
         ("z {{kind}} {{id}} (rss=anon)", f"{Z}container_memory_rss_bytes"),
         ("n {{short}} (rss)", cad("memory_rss")),
     ], desc="usage=memory.current (anon+cache+slab кгрупа) против working set cAdvisor: ожидаем z ≥ n на величину page cache. rss=anon из memory.stat — должен совпадать с cAdvisor rss."))
+    P.append(ts("Контейнеры: throttling CFS-квоты (v0.6.0)", "s", [
+        ("z {{kind}} {{id}} throttled s/s", f"sum by(kind,id)(rate({Z}container_cpu_throttled_seconds_total[$__rate_interval]))"),
+        ("n {{short}} throttled s/s", f"sum by(short)(rate({cad('cpu_cfs_throttled_seconds_total')})[$__rate_interval])"),
+    ], desc="Под упёрся в CPU limit: ядро принудительно выключает cgroup до конца периода. Серия zoporter существует только при ненулевом throttled — отсутствие = не тырится."))
 
     P.append(ts("Длительность сбора: collect_duration vs scrape_duration", "s", [
         ("zoporter collect", f"{Z}collect_duration_seconds"),

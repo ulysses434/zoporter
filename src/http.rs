@@ -101,7 +101,10 @@ mod tests {
 
     #[test]
     fn targets() {
-        assert_eq!(request_target("GET /metrics HTTP/1.1\r\nHost: x\r\n"), "/metrics");
+        assert_eq!(
+            request_target("GET /metrics HTTP/1.1\r\nHost: x\r\n"),
+            "/metrics"
+        );
         assert_eq!(request_target("GET /metrics?x=1 HTTP/1.1\r\n"), "/metrics");
         assert_eq!(request_target("GET / HTTP/1.1\r\n"), "/");
         assert_eq!(request_target("GET /metrics HTTP/1.1"), "/metrics"); // без \r\n

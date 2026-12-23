@@ -1,5 +1,5 @@
-use std::collections::BTreeMap;
 use crate::util::{metric, mtype, read_str, Ctx};
+use std::collections::BTreeMap;
 
 /// Только базовые физические устройства; loop/ram/zram/boot-области/партиции — мимо.
 fn is_base(n: &str) -> bool {
@@ -171,8 +171,7 @@ impl Disk {
                         );
                         let comp = rd + wr;
                         if comp > 0 {
-                            let ms =
-                                (a[3].saturating_sub(p[3]) + a[7].saturating_sub(p[7])) as f64;
+                            let ms = (a[3].saturating_sub(p[3]) + a[7].saturating_sub(p[7])) as f64;
                             metric(out, ctx, "zoporter_disk_await_ms", &lbl, ms / comp as f64);
                         }
                     }
@@ -191,12 +190,28 @@ mod tests {
 
     #[test]
     fn base_devices() {
-        for n in ["sda", "sdb", "vda", "xvda", "hda", "mmcblk0", "mmcblk1", "nvme0n1", "nvme1n1"] {
+        for n in [
+            "sda", "sdb", "vda", "xvda", "hda", "mmcblk0", "mmcblk1", "nvme0n1", "nvme1n1",
+        ] {
             assert!(is_base(n), "{n}");
         }
         for n in [
-            "loop0", "ram0", "zram0", "sda1", "sda2", "sda15", "sr0", "mmcblk0p2",
-            "mmcblk0boot0", "nvme0n1p1", "dm-0", "md0", "fd0", "nvme0", "mmcblk", "",
+            "loop0",
+            "ram0",
+            "zram0",
+            "sda1",
+            "sda2",
+            "sda15",
+            "sr0",
+            "mmcblk0p2",
+            "mmcblk0boot0",
+            "nvme0n1p1",
+            "dm-0",
+            "md0",
+            "fd0",
+            "nvme0",
+            "mmcblk",
+            "",
         ] {
             assert!(!is_base(n), "{n}");
         }
@@ -214,8 +229,10 @@ mod tests {
         assert_eq!(a[8], 0); // inflight
         assert_eq!(a[9], 124196); // io_ms
         assert_eq!(a[10], 202210); // weighted_ms
-        // партиция, чужое имя, короткая строка — мимо
-        assert!(parse_stat_line(" 259 1 nvme0n1p1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16").is_none());
+                                   // партиция, чужое имя, короткая строка — мимо
+        assert!(
+            parse_stat_line(" 259 1 nvme0n1p1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16").is_none()
+        );
         assert!(parse_stat_line(" 7 0 loop0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17").is_none());
         assert!(parse_stat_line(" 8 0 sda 1 2 3").is_none());
     }

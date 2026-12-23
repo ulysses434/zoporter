@@ -1938,6 +1938,68 @@
   },
   {
    "id": 33,
+   "type": "timeseries",
+   "title": "Inode used % (v0.6.0)",
+   "description": "«Диск 40% занят, а писать нечем» — классика ext4 с миллионами мелких файлов. Alerт: > 90%.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 125
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "100 * (1 - zoporter_filesystem_files_free / zoporter_filesystem_files_total)",
+     "legendFormat": "z {{mountpoint}}",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "100 * (1 - node_filesystem_files_free{fstype!~\"tmpfs|overlay|squashfs|autofs\"} / node_filesystem_files{fstype!~\"tmpfs|overlay|squashfs|autofs\"})",
+     "legendFormat": "n {{mountpoint}}",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 34,
    "type": "row",
    "title": "Сеть (netdev)",
    "collapsed": false,
@@ -1950,7 +2012,7 @@
    "panels": []
   },
   {
-   "id": 34,
+   "id": 35,
    "type": "timeseries",
    "title": "RX, B/s по устройствам",
    "description": "",
@@ -2012,7 +2074,7 @@
    }
   },
   {
-   "id": 35,
+   "id": 36,
    "type": "timeseries",
    "title": "TX, B/s по устройствам",
    "description": "",
@@ -2074,7 +2136,7 @@
    }
   },
   {
-   "id": 36,
+   "id": 37,
    "type": "timeseries",
    "title": "Пакеты RX+TX, п/с (топ-устройства)",
    "description": "",
@@ -2136,7 +2198,7 @@
    }
   },
   {
-   "id": 37,
+   "id": 38,
    "type": "timeseries",
    "title": "Ошибки+дропы (counter)",
    "description": "",
@@ -2214,7 +2276,85 @@
    }
   },
   {
-   "id": 38,
+   "id": 39,
+   "type": "timeseries",
+   "title": "Деградация TCP (v0.6.0, snmp/netstat)",
+   "description": "Ретраны = гниющая сеть/перегрузка линка; listen_overflows = приложение не успевает accept (лечится somaxconn/backlog).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 150
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "rate(zoporter_net_tcp_retrans_segs_total[$__rate_interval])",
+     "legendFormat": "z retrans",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "rate(node_netstat_Tcp_RetransSegs[$__rate_interval])",
+     "legendFormat": "n retrans",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "rate(zoporter_net_tcp_listen_overflows_total[$__rate_interval])",
+     "legendFormat": "z listen_overflows",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "D",
+     "editorMode": "code",
+     "expr": "rate(node_netstat_TcpExt_ListenOverflows[$__rate_interval])",
+     "legendFormat": "n listen_overflows",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "pps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 40,
    "type": "row",
    "title": "Частоты CPU (cpufreq)",
    "collapsed": false,
@@ -2222,12 +2362,12 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 150
+    "y": 158
    },
    "panels": []
   },
   {
-   "id": 39,
+   "id": 41,
    "type": "timeseries",
    "title": "scaling_frequency, среднее по ядрам",
    "description": "",
@@ -2239,7 +2379,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 151
+    "y": 159
    },
    "targets": [
     {
@@ -2289,7 +2429,7 @@
    }
   },
   {
-   "id": 40,
+   "id": 42,
    "type": "timeseries",
    "title": "scaling min/max по политикам",
    "description": "zoporter группирует по DVFS-политике (policy), node — по ядрам cpu без policy-лейбла (amd-pstate); сравниваем среднее.",
@@ -2301,7 +2441,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 151
+    "y": 159
    },
    "targets": [
     {
@@ -2367,7 +2507,7 @@
    }
   },
   {
-   "id": 41,
+   "id": 43,
    "type": "timeseries",
    "title": "measured частоты и governed perf (фича zoporter)",
    "description": "По /proc/cpuinfo 'cpu MHz' за тик — у node_exporter такого нет (aperfmperf не читает).",
@@ -2379,7 +2519,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 159
+    "y": 167
    },
    "targets": [
     {
@@ -2437,7 +2577,7 @@
    }
   },
   {
-   "id": 42,
+   "id": 44,
    "type": "row",
    "title": "Температура и охлаждение (hwmon)",
    "collapsed": false,
@@ -2445,12 +2585,12 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 167
+    "y": 175
    },
    "panels": []
   },
   {
-   "id": 43,
+   "id": 45,
    "type": "timeseries",
    "title": "Температуры, °C",
    "description": "zoporter: chip+input(+label) из /sys/class/thermal+hwmon; node: hwmon chip+sensor (имена чипов длиннее: nvme_nvme0 ↔ nvme, thermal_thermal_zone0 ↔ acpitz).",
@@ -2462,7 +2602,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 168
+    "y": 176
    },
    "targets": [
     {
@@ -2512,7 +2652,7 @@
    }
   },
   {
-   "id": 44,
+   "id": 46,
    "type": "timeseries",
    "title": "Вентиляторы, rpm + ШИМ %",
    "description": "",
@@ -2524,7 +2664,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 168
+    "y": 176
    },
    "targets": [
     {
@@ -2574,7 +2714,7 @@
    }
   },
   {
-   "id": 45,
+   "id": 47,
    "type": "timeseries",
    "title": "ШИМ duty (фича zoporter)",
    "description": "node_exporter hwmon не отдаёт pwm; у zoporter — отдельная метрика.",
@@ -2586,7 +2726,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 176
+    "y": 184
    },
    "targets": [
     {
@@ -2628,7 +2768,7 @@
    }
   },
   {
-   "id": 46,
+   "id": 48,
    "type": "timeseries",
    "title": "thermal_throttle события (фича zoporter)",
    "description": "Если метрики нет — троттлинга не было; панель может быть пустой (это ок).",
@@ -2640,7 +2780,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 176
+    "y": 184
    },
    "targets": [
     {
@@ -2682,7 +2822,7 @@
    }
   },
   {
-   "id": 47,
+   "id": 49,
    "type": "row",
    "title": "Системные счётчики",
    "collapsed": false,
@@ -2690,12 +2830,12 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 184
+    "y": 192
    },
    "panels": []
   },
   {
-   "id": 48,
+   "id": 50,
    "type": "timeseries",
    "title": "uptime, с",
    "description": "Ожидание: Δ < 1 с.",
@@ -2707,7 +2847,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 185
+    "y": 193
    },
    "targets": [
     {
@@ -2757,7 +2897,7 @@
    }
   },
   {
-   "id": 49,
+   "id": 51,
    "type": "timeseries",
    "title": "Swap in/out, rate",
    "description": "",
@@ -2769,7 +2909,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 185
+    "y": 193
    },
    "targets": [
     {
@@ -2835,7 +2975,7 @@
    }
   },
   {
-   "id": 50,
+   "id": 52,
    "type": "timeseries",
    "title": "Reclaim: pgscan/pgsteal kswapd + oom_kill, rate",
    "description": "vmstat-стресс-индикаторы; node запущен с расширенным --collector.vmstat.fields (pgscan/pgsteal/allocstall). У zoporter pgpg*/pgfault нет — задел в roadmap.",
@@ -2847,7 +2987,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 193
+    "y": 201
    },
    "targets": [
     {
@@ -2913,7 +3053,77 @@
    }
   },
   {
-   "id": 51,
+   "id": 53,
+   "type": "timeseries",
+   "title": "Хостовый PSI: some avg10, % (v0.6.0)",
+   "description": "Прямые stall-метрики /proc/pressure (ядро ≥4.20): какой процент времени задачи стоят. vmstat-слой выше — fallback для старых ядер. У node_exporter только total-секунды без avg — сравнивай rate().",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 201
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "zoporter_psi_some_avg10{resource=\"cpu\"}",
+     "legendFormat": "z cpu",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "zoporter_psi_some_avg10{resource=\"memory\"}",
+     "legendFormat": "z memory",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "C",
+     "editorMode": "code",
+     "expr": "zoporter_psi_some_avg10{resource=\"io\"}",
+     "legendFormat": "z io",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 54,
    "type": "timeseries",
    "title": "context switches / forks (только node)",
    "description": "zoporter эти счётчики /proc/stat и /proc/stat:procs_created пока не экспортирует — отмечено как разрыв.",
@@ -2924,8 +3134,8 @@
    "gridPos": {
     "h": 8,
     "w": 12,
-    "x": 12,
-    "y": 193
+    "x": 0,
+    "y": 209
    },
    "targets": [
     {
@@ -2975,7 +3185,7 @@
    }
   },
   {
-   "id": 52,
+   "id": 55,
    "type": "row",
    "title": "Себестоимость экспортёра",
    "collapsed": false,
@@ -2983,12 +3193,12 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 201
+    "y": 217
    },
    "panels": []
   },
   {
-   "id": 53,
+   "id": 56,
    "type": "timeseries",
    "title": "Контейнеры: CPU counter (cgroup v2 vs cAdvisor)",
    "description": "zoporter читает cpu.stat напрямую из cgroup v2; cAdvisor — тот же источник, но через свой парсер. Ключ: первые 12 hex контейнера.",
@@ -3000,7 +3210,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 202
+    "y": 218
    },
    "targets": [
     {
@@ -3050,7 +3260,7 @@
    }
   },
   {
-   "id": 54,
+   "id": 57,
    "type": "timeseries",
    "title": "Контейнеры: память, байт",
    "description": "usage=memory.current (anon+cache+slab кгрупа) против working set cAdvisor: ожидаем z ≥ n на величину page cache. rss=anon из memory.stat — должен совпадать с cAdvisor rss.",
@@ -3062,7 +3272,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 202
+    "y": 218
    },
    "targets": [
     {
@@ -3128,7 +3338,69 @@
    }
   },
   {
-   "id": 55,
+   "id": 58,
+   "type": "timeseries",
+   "title": "Контейнеры: throttling CFS-квоты (v0.6.0)",
+   "description": "Под упёрся в CPU limit: ядро принудительно выключает cgroup до конца периода. Серия zoporter существует только при ненулевом throttled — отсутствие = не тырится.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 226
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "editorMode": "code",
+     "expr": "sum by(kind,id)(rate(zoporter_container_cpu_throttled_seconds_total[$__rate_interval]))",
+     "legendFormat": "z {{kind}} {{id}} throttled s/s",
+     "range": true,
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "editorMode": "code",
+     "expr": "sum by(short)(rate(label_replace(container_cpu_cfs_throttled_seconds_total{name!=\"\",image!=\"\"}, \"short\", \"$1\", \"id\", \".*[/-]([0-9a-f]{12})[0-9a-f]{52}.*$\"))[$__rate_interval])",
+     "legendFormat": "n {{short}} throttled s/s",
+     "range": true,
+     "exemplar": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": true,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 59,
    "type": "timeseries",
    "title": "Длительность сбора: collect_duration vs scrape_duration",
    "description": "У node_exporter v1.8 per-scrape duration не экспортируется без доп. hook'ов — сравниваем только кривую zoporter (типично < 1 мс) и реальное потребление ниже.",
@@ -3139,8 +3411,8 @@
    "gridPos": {
     "h": 8,
     "w": 12,
-    "x": 0,
-    "y": 210
+    "x": 12,
+    "y": 226
    },
    "targets": [
     {
@@ -3182,7 +3454,7 @@
    }
   },
   {
-   "id": 56,
+   "id": 60,
    "type": "timeseries",
    "title": "CPU экспортёров, % ядра",
    "description": "zoporter: доля времени в коллекторах. node: реальный процессор всех горутин (скрейп-обработчик тоже). Ожидание: обе доли порядка десятых долей %.",
@@ -3193,8 +3465,8 @@
    "gridPos": {
     "h": 8,
     "w": 12,
-    "x": 12,
-    "y": 210
+    "x": 0,
+    "y": 234
    },
    "targets": [
     {
@@ -3244,7 +3516,7 @@
    }
   },
   {
-   "id": 57,
+   "id": 61,
    "type": "timeseries",
    "title": "RAM экспортёров, байт",
    "description": "process RSS против cAdvisor-наблюдения за тем же контейнером — заодно перекрёстная проверка cAdvisor.",
@@ -3255,8 +3527,8 @@
    "gridPos": {
     "h": 8,
     "w": 12,
-    "x": 0,
-    "y": 218
+    "x": 12,
+    "y": 234
    },
    "targets": [
     {
@@ -3306,7 +3578,7 @@
    }
   },
   {
-   "id": 58,
+   "id": 62,
    "type": "timeseries",
    "title": "tick / failures (самочувствие zoporter)",
    "description": "",
@@ -3317,8 +3589,8 @@
    "gridPos": {
     "h": 8,
     "w": 12,
-    "x": 12,
-    "y": 218
+    "x": 0,
+    "y": 242
    },
    "targets": [
     {
@@ -3376,7 +3648,7 @@
    }
   },
   {
-   "id": 59,
+   "id": 63,
    "type": "timeseries",
    "title": "RSS экспортёров, байт (cAdvisor видит контейнеры; zoporter — вне docker)",
    "description": "zoporter живёт вне docker — его RSS/VmRSS считаем скриптом compare-exporters.py напрямую из /proc.",
@@ -3387,8 +3659,8 @@
    "gridPos": {
     "h": 8,
     "w": 12,
-    "x": 0,
-    "y": 226
+    "x": 12,
+    "y": 242
    },
    "targets": [
     {

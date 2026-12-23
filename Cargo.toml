@@ -1,6 +1,6 @@
 [package]
 name = "zoporter"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "Лёгкий точный экспортёр метрик для зоопарка машин (Linux; macOS в v1.1). Pull-модель, VictoriaMetrics/vmagent-совместимый."
 license = "MIT"

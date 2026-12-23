@@ -6,6 +6,18 @@ fn valid_mc(milli: i64) -> bool {
     (-100_000..=1_000_000).contains(&milli)
 }
 
+/// Тип trip-поинга thermal framework -> наше семейство порогов.
+/// "monitor"/неизвестный порогом не считаем (это нижняя watermark, не порог).
+fn trip_metric(ty: &str) -> Option<&'static str> {
+    match ty {
+        "critical" => Some("crit"),
+        "passive" => Some("crit"), // практический порог (конвенция README)
+        "hot" => Some("crit"),
+        "max" => Some("max"),
+        _ => None,
+    }
+}
+
 /// Температуры: hwmon — первичный источник (стабильные имена чипов),
 /// thermal_zone — fallback для ядер/плат без hwmon-склейки.
 pub fn collect(ctx: &Ctx, out: &mut String) {
@@ -45,16 +57,34 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
                     lbl.push_str(&format!(",label=\"{l}\""));
                 }
             }
-            metric(out, ctx, "zoporter_temperature_celsius", &lbl, raw as f64 / 1000.0);
+            metric(
+                out,
+                ctx,
+                "zoporter_temperature_celsius",
+                &lbl,
+                raw as f64 / 1000.0,
+            );
             // пороги датчика: на них строятся алерты парка, ср. node_hwmon_temp_crit_celsius
             if let Some(c) = read_i64(&format!("{base}/{input}_crit")) {
                 if valid_mc(c) {
-                metric(out, ctx, "zoporter_temperature_crit_celsius", &lbl, c as f64 / 1000.0);
+                    metric(
+                        out,
+                        ctx,
+                        "zoporter_temperature_crit_celsius",
+                        &lbl,
+                        c as f64 / 1000.0,
+                    );
                 }
             }
             if let Some(m) = read_i64(&format!("{base}/{input}_max")) {
                 if valid_mc(m) {
-                metric(out, ctx, "zoporter_temperature_max_celsius", &lbl, m as f64 / 1000.0);
+                    metric(
+                        out,
+                        ctx,
+                        "zoporter_temperature_max_celsius",
+                        &lbl,
+                        m as f64 / 1000.0,
+                    );
                 }
             }
             found = true;
@@ -78,8 +108,8 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
         }
 
         for e in &entries {
-            let is_pwm = e == "pwm"
-                || (e.starts_with("pwm") && e[3..].bytes().all(|b| b.is_ascii_digit()));
+            let is_pwm =
+                e == "pwm" || (e.starts_with("pwm") && e[3..].bytes().all(|b| b.is_ascii_digit()));
             if is_pwm {
                 if let Some(v) = read_u64(&format!("{base}/{e}")) {
                     metric(
@@ -112,13 +142,56 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
                 if !valid_mc(raw) {
                     continue;
                 }
-                metric(out, ctx, "zoporter_temperature_celsius", &lbl, raw as f64 / 1000.0);
-                // пассивный trip — практический «критический» порог зоны
-                if let Some(c) = read_i64(&format!("{base}/trip_point_0_temp")) {
-                    if valid_mc(c) && c > 0 {
-                        // trip=0/-INT_MAX во фреймворке означает «выключен»
-                    metric(out, ctx, "zoporter_temperature_crit_celsius", &lbl, c as f64 / 1000.0);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_temperature_celsius",
+                    &lbl,
+                    raw as f64 / 1000.0,
+                );
+                // Пороги зоны: перебираем trip_point_0..9, тип берём из
+                // trip_point_N_type — trip 0 далеко не всегда «критический»
+                // (может быть monitor/max), алерты наугад сдвигались на 10-20°C.
+                let (mut crit, mut mx) = (None, None);
+                for i in 0..10 {
+                    let Some(ty) = read_str(&format!("{base}/trip_point_{i}_type")) else {
+                        break; // trip-поингов больше нет
+                    };
+                    let Some(fam) = trip_metric(ty.trim()) else {
+                        continue;
+                    };
+                    let Some(t) = read_i64(&format!("{base}/trip_point_{i}_temp")) else {
+                        continue;
+                    };
+                    if !valid_mc(t) || t <= 0 {
+                        continue; // 0/-INT_MAX = «выключен»
                     }
+                    match fam {
+                        "crit" if crit.is_none() => crit = Some(t),
+                        "max" if mx.is_none() => mx = Some(t),
+                        _ => {}
+                    }
+                    if crit.is_some() && mx.is_some() {
+                        break;
+                    }
+                }
+                if let Some(c) = crit {
+                    metric(
+                        out,
+                        ctx,
+                        "zoporter_temperature_crit_celsius",
+                        &lbl,
+                        c as f64 / 1000.0,
+                    );
+                }
+                if let Some(m) = mx {
+                    metric(
+                        out,
+                        ctx,
+                        "zoporter_temperature_max_celsius",
+                        &lbl,
+                        m as f64 / 1000.0,
+                    );
                 }
                 found = true;
             }
@@ -141,5 +214,15 @@ mod tests {
         assert!(!valid_mc(0x7FFF_FFFF));
         assert!(!valid_mc(i64::MIN)); // trip_point «выключен»
         assert!(!valid_mc(-100_001)); // за нижней границей
+    }
+
+    #[test]
+    fn trip_types() {
+        assert_eq!(trip_metric("critical"), Some("crit"));
+        assert_eq!(trip_metric("passive"), Some("crit"));
+        assert_eq!(trip_metric("hot"), Some("crit"));
+        assert_eq!(trip_metric("max"), Some("max"));
+        assert_eq!(trip_metric("monitor"), None);
+        assert_eq!(trip_metric(""), None);
     }
 }

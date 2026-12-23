@@ -71,7 +71,13 @@ pub fn vmstat(ctx: &Ctx, out: &mut String) {
         };
         if VM_WANTED.contains(&k) {
             if let Ok(v) = v.parse::<f64>() {
-                metric(out, ctx, "zoporter_vmstat_total", &format!("field=\"{k}\""), v);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_vmstat_total",
+                    &format!("field=\"{k}\""),
+                    v,
+                );
             }
         }
     }
@@ -87,8 +93,14 @@ mod tests {
             parse_meminfo_line("MemTotal:       16311264 kB"),
             Some(("total", 16311264.0 * 1024.0))
         );
-        assert_eq!(parse_meminfo_line("SwapFree:  0 kB"), Some(("swap_free", 0.0)));
-        assert_eq!(parse_meminfo_line("AnonPages:    987654 kB"), Some(("anon", 987654.0 * 1024.0)));
+        assert_eq!(
+            parse_meminfo_line("SwapFree:  0 kB"),
+            Some(("swap_free", 0.0))
+        );
+        assert_eq!(
+            parse_meminfo_line("AnonPages:    987654 kB"),
+            Some(("anon", 987654.0 * 1024.0))
+        );
         assert_eq!(parse_meminfo_line("HugePages_Total:       0"), None); // нет в WANTED
         assert_eq!(parse_meminfo_line("DupText:  7 kB"), None);
         assert_eq!(parse_meminfo_line("MemTotal: notanumber kB"), None);

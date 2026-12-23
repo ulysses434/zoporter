@@ -52,8 +52,24 @@ pub fn collect(board: &str, ip: &str, role: &str, ctx: &Ctx, out: &mut String) {
     );
     mtype(out, "zoporter_uptime_seconds", "gauge");
     if let Some(u) = read_str("/proc/uptime") {
-        if let Some(v) = u.split_whitespace().next().and_then(|t| t.parse::<f64>().ok()) {
+        if let Some(v) = u
+            .split_whitespace()
+            .next()
+            .and_then(|t| t.parse::<f64>().ok())
+        {
             metric(out, ctx, "zoporter_uptime_seconds", "", v);
+        }
+    }
+    // epoch загрузки: время() минус uptime страдает от NTP-скауков, btime точен
+    mtype(out, "zoporter_boot_time_seconds", "gauge");
+    if let Some(s) = read_str("/proc/stat") {
+        for line in s.lines() {
+            if let Some(v) = line.strip_prefix("btime ") {
+                if let Ok(t) = v.trim().parse::<f64>() {
+                    metric(out, ctx, "zoporter_boot_time_seconds", "", t);
+                }
+                break;
+            }
         }
     }
 }

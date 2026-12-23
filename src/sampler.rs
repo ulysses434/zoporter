@@ -1,6 +1,6 @@
-use std::time::Instant;
 use crate::util::{metric, mtype, Ctx};
-use crate::{containers, cpu, disk, freq, fs, info, load, mem, net, thermal};
+use crate::{containers, cpu, disk, freq, fs, info, load, mem, net, psi, snmp, thermal};
+use std::time::Instant;
 
 pub struct Sampler {
     cpu: cpu::Cpu,
@@ -44,9 +44,7 @@ impl Sampler {
 
     pub fn collect(&mut self, ctx: &Ctx) -> String {
         let t0 = Instant::now();
-        let dt = self
-            .last_tick
-            .map(|p| t0.duration_since(p).as_secs_f64());
+        let dt = self.last_tick.map(|p| t0.duration_since(p).as_secs_f64());
         self.last_interval = dt.unwrap_or(0.0);
         self.last_tick = Some(t0);
 
@@ -60,6 +58,8 @@ impl Sampler {
         freq::collect(ctx, &mut out);
         ok &= mem::collect(ctx, &mut out);
         mem::vmstat(ctx, &mut out);
+        psi::collect(ctx, &mut out);
+        snmp::collect(ctx, &mut out);
         fs::collect(ctx, &mut out);
         ok &= containers::collect(ctx, &mut out);
         ok &= self.disk.collect(dt, ctx, &mut out);

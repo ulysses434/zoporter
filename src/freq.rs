@@ -20,43 +20,84 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
             let base = format!("/sys/devices/system/cpu/cpufreq/{p}");
             let lbl = format!("policy=\"{p}\"");
             if let Some(v) = read_u64(&format!("{base}/scaling_cur_freq")) {
-                metric(out, ctx, "zoporter_cpu_scaling_frequency_hertz", &lbl, v as f64 * 1000.0);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_cpu_scaling_frequency_hertz",
+                    &lbl,
+                    v as f64 * 1000.0,
+                );
             }
             if let Some(v) = read_u64(&format!("{base}/scaling_min_freq")) {
-                metric(out, ctx, "zoporter_cpu_scaling_frequency_min_hertz", &lbl, v as f64 * 1000.0);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_cpu_scaling_frequency_min_hertz",
+                    &lbl,
+                    v as f64 * 1000.0,
+                );
             }
             if let Some(v) = read_u64(&format!("{base}/scaling_max_freq")) {
-                metric(out, ctx, "zoporter_cpu_scaling_frequency_max_hertz", &lbl, v as f64 * 1000.0);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_cpu_scaling_frequency_max_hertz",
+                    &lbl,
+                    v as f64 * 1000.0,
+                );
             }
             if let Some(v) = read_u64(&format!("{base}/cpuinfo_min_freq")) {
-                metric(out, ctx, "zoporter_cpu_frequency_min_hertz", &lbl, v as f64 * 1000.0);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_cpu_frequency_min_hertz",
+                    &lbl,
+                    v as f64 * 1000.0,
+                );
             }
             if let Some(v) = read_u64(&format!("{base}/cpuinfo_max_freq")) {
-                metric(out, ctx, "zoporter_cpu_frequency_max_hertz", &lbl, v as f64 * 1000.0);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_cpu_frequency_max_hertz",
+                    &lbl,
+                    v as f64 * 1000.0,
+                );
             }
             if let Some(g) = read_str(&format!("{base}/scaling_governor")) {
                 let perf = if g.trim() == "performance" { 1.0 } else { 0.0 };
-                metric(out, ctx, "zoporter_cpu_frequency_performance_governed", &lbl, perf);
+                metric(
+                    out,
+                    ctx,
+                    "zoporter_cpu_frequency_performance_governed",
+                    &lbl,
+                    perf,
+                );
             }
         }
     }
 
-    // Настоящий троттлинг: счётчики событий ядра (есть на Intel; на AMD/ARM файла нет)
+    // Настоящий троттлинг: счётчики событий ядра (есть на Intel; на AMD/ARM файла нет).
+    // Только через util — metadata() в обход --path-rootfs в scratch-контейнере
+    // не видел хостового /sys и терял метрики молча (быв. баг v0.5).
     let tt = "/sys/devices/system/cpu/thermal_throttle";
-    if std::fs::metadata(tt).is_ok() {
-        mtype(out, "zoporter_cpu_throttle_events_total", "counter");
-        for (level, file) in
-            [("package", "package_throttle_count"), ("core", "core_throttle_count")]
-        {
-            if let Some(v) = read_u64(&format!("{tt}/{file}")) {
-                metric(
-                    out,
-                    ctx,
-                    "zoporter_cpu_throttle_events_total",
-                    &format!("level=\"{level}\""),
-                    v as f64,
-                );
-            }
+    let mut rendered = String::new();
+    for (level, file) in [
+        ("package", "package_throttle_count"),
+        ("core", "core_throttle_count"),
+    ] {
+        if let Some(v) = read_u64(&format!("{tt}/{file}")) {
+            metric(
+                &mut rendered,
+                ctx,
+                "zoporter_cpu_throttle_events_total",
+                &format!("level=\"{level}\""),
+                v as f64,
+            );
         }
+    }
+    if !rendered.is_empty() {
+        mtype(out, "zoporter_cpu_throttle_events_total", "counter");
+        out.push_str(&rendered);
     }
 }

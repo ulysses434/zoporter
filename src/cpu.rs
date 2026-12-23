@@ -67,20 +67,12 @@ impl Cpu {
                     mtype(out, "zoporter_cpu_steal_pct", "gauge");
                     for (i, m) in cur.iter().enumerate() {
                         let Some(p) = prev.get(i) else { continue };
-                        let deltas: [u64; 8] =
-                            std::array::from_fn(|k| m[k].saturating_sub(p[k]));
-                        let total: f64 =
-                            deltas.iter().map(|x| *x as f64).sum::<f64>() / USER_HZ;
+                        let deltas: [u64; 8] = std::array::from_fn(|k| m[k].saturating_sub(p[k]));
+                        let total: f64 = deltas.iter().map(|x| *x as f64).sum::<f64>() / USER_HZ;
                         let idle = (deltas[3] + deltas[4]) as f64 / USER_HZ;
                         let busy = (total - idle).max(0.0);
                         let lbl = format!("cpu=\"{i}\"");
-                        metric(
-                            out,
-                            ctx,
-                            "zoporter_cpu_usage_pct",
-                            &lbl,
-                            100.0 * busy / d,
-                        );
+                        metric(out, ctx, "zoporter_cpu_usage_pct", &lbl, 100.0 * busy / d);
                         metric(
                             out,
                             ctx,
@@ -106,8 +98,10 @@ impl Cpu {
 }
 
 /// Экспериментальный сырой счётчик наносекундной загрузки из /proc/schedstat
-/// (формат "cpuN + 9 полей", поля 6/7 = cpu_busy/cpu_idlet, ядра 5.14+).
-/// Семантику полей проверяем на живых машинах; в derived-метрики не подмешивается.
+/// (формат "cpuN + 9 полей", поля t[7]/t[8] = cpu_busy/cpu_idlet, ядра 5.14+).
+/// Индекс ядра = позиция в файле: на наших платах hotplug CPU нет; если появится —
+/// делать ключ из имени строки. Семантику полей проверяем на живых машинах;
+/// в derived-метрики не подмешивается.
 pub fn collect_schedstat(ctx: &Ctx, out: &mut String) {
     let Some(f) = read_str("/proc/schedstat") else {
         return;

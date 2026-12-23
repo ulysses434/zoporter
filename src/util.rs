@@ -20,7 +20,11 @@ pub fn host_path(path: &str) -> String {
 }
 
 fn full(path: &str) -> String {
-    if rootfs().is_empty() { path.to_string() } else { host_path(path) }
+    if rootfs().is_empty() {
+        path.to_string()
+    } else {
+        host_path(path)
+    }
 }
 
 pub fn read_str(path: &str) -> Option<String> {
@@ -57,11 +61,19 @@ pub fn list_dir(path: &str) -> Vec<String> {
 
 /// Числовой суффикс имени: hwmon7 -> 7, policy4 -> 4, temp12 -> 12; нет -> 9999
 pub fn trailing_num(name: &str) -> u32 {
-    let rev: String = name.chars().rev().take_while(|c| c.is_ascii_digit()).collect();
+    let rev: String = name
+        .chars()
+        .rev()
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
     if rev.is_empty() {
         9_999
     } else {
-        rev.chars().rev().collect::<String>().parse().unwrap_or(9_999)
+        rev.chars()
+            .rev()
+            .collect::<String>()
+            .parse()
+            .unwrap_or(9_999)
     }
 }
 
@@ -71,7 +83,11 @@ pub fn fmt_f64(v: f64) -> String {
         return "NaN".into();
     }
     if v.is_infinite() {
-        return if v > 0.0 { "+Inf".into() } else { "-Inf".into() };
+        return if v > 0.0 {
+            "+Inf".into()
+        } else {
+            "-Inf".into()
+        };
     }
     if v == 0.0 {
         return "0".into();
@@ -168,7 +184,9 @@ mod tests {
 
     #[test]
     fn metric_line_format() {
-        let ctx = Ctx { base: "instance=\"h1\"".into() };
+        let ctx = Ctx {
+            base: "instance=\"h1\"".into(),
+        };
         let mut out = String::new();
         metric(&mut out, &ctx, "zoporter_test", "", 1.5);
         metric(&mut out, &ctx, "zoporter_test", "kind=\"x\"", 0.0);

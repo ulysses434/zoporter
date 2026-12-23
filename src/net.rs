@@ -1,5 +1,5 @@
-use std::collections::BTreeMap;
 use crate::util::{metric, mtype, read_str, Ctx};
+use std::collections::BTreeMap;
 
 fn is_excluded(name: &str) -> bool {
     if name == "lo" {
@@ -131,7 +131,10 @@ mod tests {
     #[test]
     fn dev_fixture() {
         // реальные строки заголовка содержат '|' и нет ':'
-        assert!(parse_dev_line(" Inter-|   Receive                                                |  Transmit").is_none());
+        assert!(parse_dev_line(
+            " Inter-|   Receive                                                |  Transmit"
+        )
+        .is_none());
         assert!(parse_dev_line(" face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed").is_none());
         let eth0 = "  eth0:129631421  102345    12    0     0     3     0          0    987654321  765432     0     2    0    0     0       0";
         let (name, a) = parse_dev_line(eth0).unwrap();

@@ -188,6 +188,19 @@ def build_pairs(win):
         f'rate({Z}vmstat_total{{field="pgscan_kswapd"}}$__RI)', f"rate({N}vmstat_pgscan_kswapd$__RI)")
     # uptime
     add("uptime (с)", "s", f"{Z}uptime_seconds", f"time() - {N}boot_time_seconds")
+    add("boot time (epoch btime vs node boot_time)", "s",
+        f"{Z}boot_time_seconds", f"{N}boot_time_seconds")
+    # сетевая деградация (v0.6.0): snmp/netstat счётчики
+    add("TCP retrans segs", "pps",
+        f"rate({Z}net_tcp_retrans_segs_total$__RI)",
+        f"rate({N}netstat_Tcp_RetransSegs$__RI)")
+    add("TCP listen overflows (переполнение accept-очереди)", "pps",
+        f"rate({Z}net_tcp_listen_overflows_total$__RI)",
+        f"rate({N}netstat_TcpExt_ListenOverflows$__RI)")
+    # inode'ы (v0.6.0)
+    add("ФС files free (inodes)", "short",
+        f"{Z}filesystem_files_free",
+        f"{N}filesystem_files_free{{fstype!~\"tmpfs|overlay|squashfs|autofs\"}}", join=("mountpoint",))
     # cAdvisor cross-check: RSS node-exporter
     add("RSS node_exporter: process vs cAdvisor (разные методики учёта)", "bytes",
         'process_resident_memory_bytes{job="node-exporter"}',
@@ -206,17 +219,29 @@ def build_pairs(win):
 
 # ---------------------------------------------------------------- self cost
 def zoporter_self():
-    pid = None
+    pids = []
     for p in os.listdir("/proc"):
         if p.isdigit():
             try:
                 with open(f"/proc/{p}/comm") as f:
                     if f.read().startswith("zoporter"):
-                        pid = p; break
+                        pids.append(p)
             except OSError:
                 pass
-    if not pid:
+    if not pids:
         return None
+
+    def cmdline(p):
+        try:
+            with open(f"/proc/{p}/cmdline", "rb") as f:
+                return f.read().replace(b"\0", b" ").decode(errors="replace")
+        except OSError:
+            return ""
+
+    # стендовый zoporter крутится контейнером с --path-rootfs: мерим именно
+    # его, а не первый попавшийся dev-запуск (быв. баг: считал чужой процесс)
+    pref = [p for p in pids if "--path-rootfs" in cmdline(p)]
+    pid = (pref or pids)[0]
     def snap():
         with open(f"/proc/{pid}/stat") as f:
             parts = f.read().rsplit(") ", 1)[1].split()
@@ -225,7 +250,11 @@ def zoporter_self():
         return utime + stime, rss_pages * os.sysconf("SC_PAGE_SIZE")
     t0, r0 = snap(); time.sleep(3); t1, r1 = snap()
     hz = os.sysconf("SC_CLK_TCK")
-    return {"pid": pid, "cpu_pct": (t1 - t0) / hz / 3 * 100, "rss": r1}
+    try:
+        exe = os.path.realpath(f"/proc/{pid}/exe")
+    except OSError:
+        exe = ""
+    return {"pid": pid, "cpu_pct": (t1 - t0) / hz / 3 * 100, "rss": r1, "exe": exe}
 
 # ---------------------------------------------------------------- main
 def main():
@@ -300,15 +329,18 @@ def main():
     lines.append("")
     lines.append("## Себестоимость экспортёров")
     z = zoporter_self()
-    here = os.path.dirname(os.path.realpath(__file__))
     try:
         ncpu = q_instant(f"100 * rate(process_cpu_seconds_total{{job=\"node-exporter\"}}[{secs}s])")[0]["value"][1]
         nrss = q_instant('process_resident_memory_bytes{job="node-exporter"}')[0]["value"][1]
     except Exception:
         ncpu = nrss = None
     if z:
-        lines.append(f"- **zoporter** (pid {z['pid']}): CPU {z['cpu_pct']:.2f}% ядра, RSS {z['rss']/2**20:.1f} MiB, "
-                     f"статик-бинарь {os.path.getsize(os.path.join(here, '..', '..', 'dist', 'zoporter-x86_64-linux-gnu'))/1024:.0f} КиБ")
+        try:
+            bsz = f", бинарь {os.path.getsize(z['exe'])/1024:.0f} КиБ ({os.path.basename(z['exe'])})"
+        except OSError:
+            bsz = ""
+        lines.append(f"- **zoporter** (pid {z['pid']}): CPU {z['cpu_pct']:.2f}% ядра, "
+                     f"RSS {z['rss']/2**20:.1f} MiB{bsz}")
     if ncpu is not None:
         lines.append(f"- **node_exporter**: CPU {float(ncpu):.2f}% ядра, RSS {float(nrss)/2**20:.1f} MiB, контейнер ~60 MiB image")
         if z:

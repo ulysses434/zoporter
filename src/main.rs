@@ -8,13 +8,15 @@ mod info;
 mod load;
 mod mem;
 mod net;
+mod psi;
 mod sampler;
+mod snmp;
 mod thermal;
 mod util;
 
+use sampler::Sampler;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use sampler::Sampler;
 use util::Ctx;
 
 struct Args {
@@ -43,9 +45,7 @@ fn parse_args() -> Result<Args, String> {
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--listen" => {
-                a.listen = it
-                    .next()
-                    .ok_or("--listen требует значение")?;
+                a.listen = it.next().ok_or("--listen требует значение")?;
             }
             "--interval-secs" => {
                 let v: u64 = it
@@ -75,13 +75,17 @@ fn parse_args() -> Result<Args, String> {
             "--path-rootfs" => {
                 a.rootfs = it.next().ok_or("--path-rootfs требует значение")?;
             }
+            "-V" | "--version" => {
+                println!("zoporter {}", env!("CARGO_PKG_VERSION"));
+                std::process::exit(0);
+            }
             "-h" | "--help" => {
                 println!(
                     "zoporter {} — лёгкий экспортёр метрик\n\
                      \n\
                      Usage: zoporter [--listen 0.0.0.0:5500] [--interval-secs 1]\n\
                             [--instance NAME] [--ip IP] [--role ROLE]\n\
-                            [--label k=v ...] [--path-rootfs /host] [--once]\n\
+                            [--label k=v ...] [--path-rootfs /host] [--once] [--version]\n\
                      \n\
                      --listen         адрес HTTP /metrics (pull для vmagent)\n\
                      --interval-secs  период сбора, 1..60 (по умолчанию 1)\n\
@@ -90,7 +94,8 @@ fn parse_args() -> Result<Args, String> {
                      --role           назначение хоста: opi, server, mac...\n\
                      --label k=v      дополнительная метка на все серии (повторяемо)\n\
                      --path-rootfs    корень ФС хоста для /proc и /sys (контейнер: /host)\n\
-                     --once           один снимок в stdout и выход (диагностика)",
+                     --once           один снимок в stdout и выход (диагностика)\n\
+                     --version        только версия (пробелы в значениях --label экранируются в _)",
                     env!("CARGO_PKG_VERSION")
                 );
                 std::process::exit(0);
@@ -104,9 +109,25 @@ fn parse_args() -> Result<Args, String> {
 /// Имена меток, которые выдают коллекторы: --label с таким именем удвоил бы
 /// label в одной серии и сломал экспозицию. instance занят всегда.
 const RESERVED_LABELS: [&str; 19] = [
-    "instance", "cpu", "mode", "policy", "level", "chip", "input", "label",
-    "kind", "field", "device", "direction", "window", "id", "qos", "pod_uid",
-    "pod", "namespace", "resource",
+    "instance",
+    "cpu",
+    "mode",
+    "policy",
+    "level",
+    "chip",
+    "input",
+    "label",
+    "kind",
+    "field",
+    "device",
+    "direction",
+    "window",
+    "id",
+    "qos",
+    "pod_uid",
+    "pod",
+    "namespace",
+    "resource",
 ];
 
 fn valid_label_key(k: &str) -> bool {
@@ -121,7 +142,9 @@ fn valid_label_key(k: &str) -> bool {
 fn add_label(extra: &mut Vec<(String, String)>, kv: &str) -> Result<(), String> {
     let (k, v) = kv.split_once('=').ok_or("--label формат k=v")?;
     if !valid_label_key(k) {
-        return Err(format!("--label: имя метки «{k}» должно быть [a-zA-Z_][a-zA-Z0-9_]*"));
+        return Err(format!(
+            "--label: имя метки «{k}» должно быть [a-zA-Z_][a-zA-Z0-9_]*"
+        ));
     }
     if k.starts_with("__") {
         return Err("--label: префикс __ зарезервирован Prometheus".into());
@@ -155,7 +178,11 @@ fn main() {
     let ctx = Ctx { base };
     let mut sampler = Sampler::with_info(
         util::esc(&args.ip),
-        util::esc(&if args.role.is_empty() { "unknown".to_string() } else { args.role.clone() }),
+        util::esc(&if args.role.is_empty() {
+            "unknown".to_string()
+        } else {
+            args.role.clone()
+        }),
     );
 
     if args.once {

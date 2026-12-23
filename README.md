@@ -28,7 +28,7 @@ HTTP-поток только отдаёт строку — скрейп не в�
 Контейнерный режим (v0.3.0): `--path-rootfs /host` — все пути через префикс;
 `/proc/net` и mounts читаются от pid 1 (иначе увиделся бы netns/mountns контейнера),
 hostname — из `/host/etc/hostname`. На хосте живёт либо юнитом, либо контейнером
-`scratch` ~450 КБ (см. INSTALL.md).
+`scratch` ~1 МБ, gzip-tar для переноса ~300 КБ (см. INSTALL.md).
 
 ## Метрики (префикс `zoporter_`)
 
@@ -51,10 +51,12 @@ hostname — из `/host/etc/hostname`. На хосте живёт либо юн
 | `disk_io_util_pct`, `disk_await_ms`, `disk_queue_avg` | gauge | device | дельты за тик |
 | `net_{bytes,packets,errs,drops}_total` | counter | device, direction | /proc/net/dev (кроме lo/veth*/docker*/br-*/tunl*/tap*/kube*/flannel*/cni*) |
 | `net_bytes_per_sec` | gauge | device, direction | дельты за тик |
-| `filesystem_{size,used,free}_bytes`, `filesystem_used_ratio`, `filesystem_collector_enabled` | gauge | mountpoint, fstype, device | statvfs по реальным ФС (псевдо/bind отсечены); enabled=0 на 32-бит (layout statvfs не проверен) |
-| `container_cpu_seconds_total`, `container_memory_usage_bytes`, `container_memory_rss_bytes`, `container_processes`, `container_psi_some_avg10`, `container_io_bytes_total`, `container_collector_enabled` | counter/gauge | kind(docker/containerd/crio/pod), id, qos, pod_uid, pod, namespace | cgroup v2 напрямую (v0.4.0): без docker socket и kubelet API; pod_uid/qos из имён kubepods-срезов. usage=memory.current, rss=anon (как у cAdvisor); enabled{mode=v2/v1/none} — почему метрик может не быть |
+| `filesystem_{size,used,free}_bytes`, `filesystem_used_ratio`, `filesystem_files_{total,free}`, `filesystem_collector_enabled` | gauge | mountpoint, fstype, device | statvfs по реальным ФС (псевдо/bind отсечены); inode'ы с v0.6.0; enabled=0 на 32-бит (layout statvfs не проверен) |
+| `container_cpu_seconds_total`, `container_memory_usage_bytes`, `container_memory_rss_bytes`, `container_processes`, `container_psi_some_avg10`, `container_io_bytes_total`, `container_cpu_throttled_{seconds,periods}_total`, `container_oom_events_total`, `container_collector_enabled` | counter/gauge | kind(docker/containerd/crio/pod), id, qos, pod_uid, pod, namespace | cgroup v2 напрямую (v0.4.0): без docker socket и kubelet API; pod_uid/qos из имён kubepods-срезов. usage=memory.current, rss=anon (как у cAdvisor); throttled/oom — только при ненулевых (нет серии = 0); enabled{mode=v2/v1/none} — почему метрик может не быть |
 | `build_info` | gauge | version, os, arch, board, ip, host_role | device-tree → DMI + флаги `--ip`/`--role` |
-| `uptime_seconds` | gauge | — | /proc/uptime |
+| `uptime_seconds`, `boot_time_seconds` | gauge | — | /proc/uptime; btime из /proc/stat — epoch загрузки без NTP-скевов |
+| `psi_{some,full}_avg{10,60,300}`, `psi_{some,full}_total_seconds` | gauge/counter | resource(cpu/memory/io), kind | /proc/pressure (ядро ≥4.20) с v0.6.0: реальные stall-доли; vmstat-слой — fallback старых ядер |
+| `net_tcp_*` (retrans_segs, established, listen_overflows, timeouts, …), `net_udp_*` (rcvbuf_errors, …) | counter/gauge | — | /proc/net/snmp + /proc/net/netstat с v0.6.0: деградация сети до жалоб |
 | `sample_interval_seconds`, `collect_duration_seconds`, `ticks_total`, `collect_failures_total` | gauge/counter | — | самодиагностика: interval — честный период между тиками (с v0.5.0 без duration), видно залипания (SD-карта, стоп-мир) |
 
 ## Сборка
@@ -68,7 +70,8 @@ cargo build --release --target armv7-unknown-linux-musleabihf   # OPI PC Plus и
 ```
 
 Парсеры, фильтры устройств, парсинг cgroup-имён и форматирование покрыты
-юнит-тестами: `cargo test --release` (17 тестов, без сети и железа).
+юнит-тестами (22 теста, без сети и железа). Полная пред-коммитная проверка —
+`tools/check.sh` (fmt + тесты + clippy + все 4 цели).
 
 ## Запуск
 
@@ -97,14 +100,14 @@ zoporter --listen 0.0.0.0:5500 --interval-secs 1 --role opi --ip 192.168.1.42
 Кратко и по шагам — **[INSTALL.md](INSTALL.md)**.
 
 ```sh
-# образ (статик-musl на scratch, ~450 КБ вместе с образом):
-tools/make-image.sh aarch64-unknown-linux-musl zoporter:0.5.0
+# образ (статик-musl на scratch: бинарь <600 КБ, образ ~1 МБ, gzip-tar ~300 КБ):
+tools/make-image.sh aarch64-unknown-linux-musl zoporter:0.6.0
 
 # или вообще одной командой (arch по ssh, доставка, установка, проверка):
 tools/ship.sh a@opi5-0            # бинарь; контейнером: tools/ship.sh a@opi5-0 image opi
 
 # вручную по шагам (то же, что делает ship.sh):
-docker save -o zoporter.tar zoporter:0.5.0 && scp zoporter.tar opi5-0:
+docker save -o zoporter.tar zoporter:0.6.0 && scp zoporter.tar opi5-0:
 ssh opi5-0 'sudo sh install-container.sh zoporter.tar opi'
 ```
 
