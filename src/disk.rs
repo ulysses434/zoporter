@@ -36,6 +36,24 @@ pub struct Disk {
     first: bool,
 }
 
+/// Строка /proc/diskstats -> (устройство, 11 счётчиков). Чужие имена и
+/// короткие (старые ядра без секций) строки -> None.
+fn parse_stat_line(line: &str) -> Option<(String, [u64; 11])> {
+    let t: Vec<&str> = line.split_whitespace().collect();
+    if t.len() < 14 {
+        return None;
+    }
+    let name = t[2];
+    if !is_base(name) {
+        return None;
+    }
+    let mut a = [0u64; 11];
+    for (i, slot) in a.iter_mut().enumerate() {
+        *slot = t[3 + i].parse().unwrap_or(0);
+    }
+    Some((name.to_string(), a))
+}
+
 impl Disk {
     pub fn new() -> Self {
         Disk {
@@ -50,19 +68,9 @@ impl Disk {
         };
         let mut cur: BTreeMap<String, [u64; 11]> = BTreeMap::new();
         for line in f.lines() {
-            let t: Vec<&str> = line.split_whitespace().collect();
-            if t.len() < 14 {
-                continue;
+            if let Some((name, a)) = parse_stat_line(line) {
+                cur.insert(name, a);
             }
-            let name = t[2];
-            if !is_base(name) {
-                continue;
-            }
-            let mut a = [0u64; 11];
-            for (i, slot) in a.iter_mut().enumerate() {
-                *slot = t[3 + i].parse().unwrap_or(0);
-            }
-            cur.insert(name.to_string(), a);
         }
 
         // [0]reads [1]rd_merged [2]rd_sectors [3]rd_ms [4]writes [5]wr_merged
@@ -174,5 +182,41 @@ impl Disk {
         self.prev = cur;
         self.first = false;
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base_devices() {
+        for n in ["sda", "sdb", "vda", "xvda", "hda", "mmcblk0", "mmcblk1", "nvme0n1", "nvme1n1"] {
+            assert!(is_base(n), "{n}");
+        }
+        for n in [
+            "loop0", "ram0", "zram0", "sda1", "sda2", "sda15", "sr0", "mmcblk0p2",
+            "mmcblk0boot0", "nvme0n1p1", "dm-0", "md0", "fd0", "nvme0", "mmcblk", "",
+        ] {
+            assert!(!is_base(n), "{n}");
+        }
+    }
+
+    #[test]
+    fn stat_fixture() {
+        let line = " 259       0 nvme0n1 44763 34851 3213898 22734 85270 121204 10190490 175922 0 124196 202210 0 0 0 0 7774 24991";
+        let (name, a) = parse_stat_line(line).unwrap();
+        assert_eq!(name, "nvme0n1");
+        assert_eq!(a[0], 44763); // reads
+        assert_eq!(a[2], 3213898); // rd sectors
+        assert_eq!(a[4], 85270); // writes
+        assert_eq!(a[6], 10190490); // wr sectors
+        assert_eq!(a[8], 0); // inflight
+        assert_eq!(a[9], 124196); // io_ms
+        assert_eq!(a[10], 202210); // weighted_ms
+        // партиция, чужое имя, короткая строка — мимо
+        assert!(parse_stat_line(" 259 1 nvme0n1p1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16").is_none());
+        assert!(parse_stat_line(" 7 0 loop0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17").is_none());
+        assert!(parse_stat_line(" 8 0 sda 1 2 3").is_none());
     }
 }

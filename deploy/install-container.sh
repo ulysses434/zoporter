@@ -1,7 +1,7 @@
 #!/bin/sh
 # Установка zoporter в контейнере (docker или podman) одной командой:
-#   sudo sh install-container.sh zoporter-0.3.0-aarch64.tar [роль]   # образ из tar
-#   sudo sh install-container.sh ghcr.io/you/zoporter:0.3.0 [роль]    # образ из registry
+#   sudo sh install-container.sh zoporter-0.5.0-aarch64.tar [роль]   # образ из tar
+#   sudo sh install-container.sh ghcr.io/you/zoporter:0.5.0 [роль]    # образ из registry
 # Роль: opi, server, mac... (по умолчанию manual). Сеть host, /host — ридонли bind корня.
 set -e
 SRC="${1:?нужен tar с образом или image:tag}"

@@ -58,7 +58,7 @@ impl Cpu {
         }
 
         // Производные за последний тик — вот она, точность 1 секунды
-        let prev = std::mem::replace(&mut self.prev, Vec::new());
+        let prev = std::mem::take(&mut self.prev);
         if !self.first {
             if let Some(d) = dt {
                 if d > 0.0 && !prev.is_empty() {

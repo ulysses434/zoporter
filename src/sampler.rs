@@ -51,9 +51,6 @@ impl Sampler {
         self.last_tick = Some(t0);
 
         let mut out = String::with_capacity(96 * 1024);
-        out.push_str("# zoporter ");
-        out.push_str(env!("CARGO_PKG_VERSION"));
-        out.push_str(" sample\n");
 
         let mut ok = true;
         ok &= self.cpu.collect(ctx, dt, &mut out);
@@ -64,7 +61,7 @@ impl Sampler {
         ok &= mem::collect(ctx, &mut out);
         mem::vmstat(ctx, &mut out);
         fs::collect(ctx, &mut out);
-        containers::collect(ctx, &mut out);
+        ok &= containers::collect(ctx, &mut out);
         ok &= self.disk.collect(dt, ctx, &mut out);
         ok &= self.net.collect(dt, ctx, &mut out);
         info::collect(&self.board, &self.ip, &self.role, ctx, &mut out);
@@ -85,7 +82,9 @@ impl Sampler {
                 ctx,
                 "zoporter_sample_interval_seconds",
                 "",
-                self.last_interval + self.last_duration,
+                // честный период между стартами сборов; раньше сюда попадала
+                // ещё и duration, из-за чего метрика врала на ~1-2%
+                self.last_interval,
             );
         }
         metric(

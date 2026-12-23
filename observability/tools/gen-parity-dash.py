@@ -292,15 +292,17 @@ def build():
 
     # ---------------- Стоимость ----------------
     P.append(row("Себестоимость экспортёра"))
-    cad = lambda metric: f'label_replace(container_{metric}{{name!="",image!=""}}, "short", "$1", "id", ".*([0-9a-f]{{12}})$")'
+    cad = lambda metric: f'label_replace(container_{metric}{{name!="",image!=""}}, "short", "$1", "id", ".*[/-]([0-9a-f]{{12}})[0-9a-f]{{52}}.*$")'
     P.append(ts("Контейнеры: CPU counter (cgroup v2 vs cAdvisor)", "s", [
         ("z {{kind}} {{id}}", f"sum by(kind,id)(rate({Z}container_cpu_seconds_total[$__rate_interval]))"),
         ("n {{short}}", f"sum by(short)(rate({cad('cpu_usage_seconds_total')}[$__rate_interval]))"),
     ], desc="zoporter читает cpu.stat напрямую из cgroup v2; cAdvisor — тот же источник, но через свой парсер. Ключ: первые 12 hex контейнера."))
     P.append(ts("Контейнеры: память, байт", "bytes", [
-        ("z {{kind}} {{id}} (usage)", f"{Z}container_memory_bytes"),
+        ("z {{kind}} {{id}} (usage)", f"{Z}container_memory_usage_bytes"),
         ("n {{short}} (working set)", f"sum by(short)({cad('memory_working_set_bytes')})"),
-    ], desc="memory.current (anon+cache+slab кгрупа) против working set cAdvisor: ожидаем z ≥ n на величину page cache."))
+        ("z {{kind}} {{id}} (rss=anon)", f"{Z}container_memory_rss_bytes"),
+        ("n {{short}} (rss)", cad("memory_rss")),
+    ], desc="usage=memory.current (anon+cache+slab кгрупа) против working set cAdvisor: ожидаем z ≥ n на величину page cache. rss=anon из memory.stat — должен совпадать с cAdvisor rss."))
 
     P.append(ts("Длительность сбора: collect_duration vs scrape_duration", "s", [
         ("zoporter collect", f"{Z}collect_duration_seconds"),

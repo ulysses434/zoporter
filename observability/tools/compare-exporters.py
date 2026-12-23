@@ -192,6 +192,16 @@ def build_pairs(win):
     add("RSS node_exporter: process vs cAdvisor (разные методики учёта)", "bytes",
         'process_resident_memory_bytes{job="node-exporter"}',
         'container_memory_rss{name="zt-node-exporter", id!="/"}', info=True)
+    # Контейнеры: cgroup v2 напрямую vs cAdvisor — join по первым 12 hex id
+    # id cAdvisor = "/system.slice/docker-<64hex>.scope" — берём ПЕРВЫЕ 12 hex
+    cadj = lambda m: ('label_replace(container_%s{name!="",image!=""}, "id", "$1", '
+                      '"id", ".*[/-]([0-9a-f]{12})[0-9a-f]{52}.*$")' % m)
+    add("Контейнер cpu counter (cgroup vs cAdvisor)", "s",
+        f"{Z}container_cpu_seconds_total", cadj("cpu_usage_seconds_total"), join=("id",))
+    add("Контейнер memory usage (cgroup vs cAdvisor)", "bytes",
+        f"{Z}container_memory_usage_bytes", cadj("memory_usage_bytes"), join=("id",))
+    add("Контейнер memory rss=anon vs cAdvisor rss", "bytes",
+        f"{Z}container_memory_rss_bytes", cadj("memory_rss"), join=("id",))
     return P
 
 # ---------------------------------------------------------------- self cost

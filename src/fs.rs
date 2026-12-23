@@ -35,10 +35,12 @@ fn mount_counts() -> BTreeMap<String, usize> {
 }
 
 /// Layout struct statvfs проверен на 64-битных целях (x86_64/aarch64: size_t=8).
-/// На 32-битных (armv7) layout другой и нет живой платы для проверки —
-/// до v0.2.1 collector там молчит, чем врал бы смещением полей.
+/// На 32-битных (armv7) layout другой и нет живой платы для проверки — collector
+/// там отдаёт filesystem_collector_enabled 0, чем врал бы смещением полей.
 #[cfg(target_pointer_width = "64")]
 pub fn collect(ctx: &Ctx, out: &mut String) {
+    mtype(out, "zoporter_filesystem_collector_enabled", "gauge");
+    metric(out, ctx, "zoporter_filesystem_collector_enabled", "", 1.0);
     let mounts = mount_counts();
     let mut buf = [0u8; 256];
     let mut rendered = String::new();
@@ -88,6 +90,30 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
     }
 }
 
-/// 32-бит: layout не проверен на железе — тихо ничего не отдаём.
+/// 32-бит: layout не проверен на железе — отдаём только enabled 0, чтобы тишина
+/// была объяснима.
 #[cfg(not(target_pointer_width = "64"))]
-pub fn collect(_ctx: &Ctx, _out: &mut String) {}
+pub fn collect(ctx: &Ctx, out: &mut String) {
+    mtype(out, "zoporter_filesystem_collector_enabled", "gauge");
+    metric(out, ctx, "zoporter_filesystem_collector_enabled", "", 0.0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn real_vs_pseudo() {
+        for t in ["ext4", "xfs", "btrfs", "zfs", "vfat", "exfat", "f2fs", "ntfs", "jfs", "nfs", "nfs4", "smb3", "cifs"] {
+            assert!(is_real_fs(t), "{t}");
+        }
+        for t in [
+            "proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "cgroup", "cgroup2",
+            "pstore", "debugfs", "tracefs", "securityfs", "ramfs", "nsfs",
+            "efivarfs", "selinuxfs", "nfsd", "overlay", "squashfs", "iso9660",
+            "udf", "fuse.sshfs", "fuse.portal", "binfmt_misc", "mqueue",
+        ] {
+            assert!(!is_real_fs(t), "{t}");
+        }
+    }
+}

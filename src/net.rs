@@ -16,6 +16,25 @@ pub struct Net {
     first: bool,
 }
 
+/// Строка /proc/net/dev -> (устройство, 16 счётчиков). Заголовки без «:»,
+/// пустые имена, исключения и короткие строки -> None.
+fn parse_dev_line(line: &str) -> Option<(String, [u64; 16])> {
+    let (n, rest) = line.split_once(':')?;
+    let name = n.trim();
+    if name.is_empty() || is_excluded(name) {
+        return None;
+    }
+    let t: Vec<&str> = rest.split_whitespace().collect();
+    if t.len() < 16 {
+        return None;
+    }
+    let mut a = [0u64; 16];
+    for (i, slot) in a.iter_mut().enumerate() {
+        *slot = t[i].parse().unwrap_or(0);
+    }
+    Some((name.to_string(), a))
+}
+
 impl Net {
     pub fn new() -> Self {
         Net {
@@ -32,22 +51,9 @@ impl Net {
         };
         let mut cur: BTreeMap<String, [u64; 16]> = BTreeMap::new();
         for line in f.lines() {
-            let Some((n, rest)) = line.split_once(':') else {
-                continue; // строки заголовка
-            };
-            let name = n.trim();
-            if name.is_empty() || is_excluded(name) {
-                continue;
+            if let Some((name, a)) = parse_dev_line(line) {
+                cur.insert(name, a);
             }
-            let t: Vec<&str> = rest.split_whitespace().collect();
-            if t.len() < 16 {
-                continue;
-            }
-            let mut a = [0u64; 16];
-            for (i, slot) in a.iter_mut().enumerate() {
-                *slot = t[i].parse().unwrap_or(0);
-            }
-            cur.insert(name.to_string(), a);
         }
 
         // rx: 0 bytes, 1 packets, 2 errs, 3 drop; tx: 8, 9, 10, 11
@@ -99,5 +105,43 @@ impl Net {
         self.prev = cur;
         self.first = false;
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exclusion_rules() {
+        assert!(is_excluded("lo"));
+        assert!(is_excluded("veth1a2b@if7"));
+        assert!(is_excluded("docker0"));
+        assert!(is_excluded("br-9f8e7d"));
+        assert!(is_excluded("tunl0"));
+        assert!(is_excluded("tap0"));
+        assert!(is_excluded("kube-ipvs0"));
+        assert!(is_excluded("flannel.1"));
+        assert!(is_excluded("cni0"));
+        for n in ["eth0", "enp3s0", "wlan0", "dummy0", "lo0"] {
+            assert!(!is_excluded(n), "{n}");
+        }
+    }
+
+    #[test]
+    fn dev_fixture() {
+        // реальные строки заголовка содержат '|' и нет ':'
+        assert!(parse_dev_line(" Inter-|   Receive                                                |  Transmit").is_none());
+        assert!(parse_dev_line(" face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed").is_none());
+        let eth0 = "  eth0:129631421  102345    12    0     0     3     0          0    987654321  765432     0     2    0    0     0       0";
+        let (name, a) = parse_dev_line(eth0).unwrap();
+        assert_eq!(name, "eth0");
+        assert_eq!(a[0], 129631421); // rx bytes
+        assert_eq!(a[1], 102345); // rx packets
+        assert_eq!(a[8], 987654321); // tx bytes
+        assert_eq!(a[9], 765432); // tx packets
+        assert!(parse_dev_line("    lo:1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16").is_none()); // lo
+        assert!(parse_dev_line("  veth9a8b:1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16").is_none());
+        assert!(parse_dev_line("  eth0:1 2 3").is_none()); // короткий
     }
 }

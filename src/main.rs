@@ -69,8 +69,7 @@ fn parse_args() -> Result<Args, String> {
             }
             "--label" => {
                 let kv = it.next().ok_or("--label требует k=v")?;
-                let (k, v) = kv.split_once('=').ok_or("--label формат k=v")?;
-                a.extra.push((k.to_string(), v.to_string()));
+                add_label(&mut a.extra, &kv)?;
             }
             "--once" => a.once = true,
             "--path-rootfs" => {
@@ -100,6 +99,41 @@ fn parse_args() -> Result<Args, String> {
         }
     }
     Ok(a)
+}
+
+/// Имена меток, которые выдают коллекторы: --label с таким именем удвоил бы
+/// label в одной серии и сломал экспозицию. instance занят всегда.
+const RESERVED_LABELS: [&str; 19] = [
+    "instance", "cpu", "mode", "policy", "level", "chip", "input", "label",
+    "kind", "field", "device", "direction", "window", "id", "qos", "pod_uid",
+    "pod", "namespace", "resource",
+];
+
+fn valid_label_key(k: &str) -> bool {
+    let mut ch = k.chars();
+    match ch.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    ch.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn add_label(extra: &mut Vec<(String, String)>, kv: &str) -> Result<(), String> {
+    let (k, v) = kv.split_once('=').ok_or("--label формат k=v")?;
+    if !valid_label_key(k) {
+        return Err(format!("--label: имя метки «{k}» должно быть [a-zA-Z_][a-zA-Z0-9_]*"));
+    }
+    if k.starts_with("__") {
+        return Err("--label: префикс __ зарезервирован Prometheus".into());
+    }
+    if RESERVED_LABELS.contains(&k) {
+        return Err(format!("--label: метка «{k}» занята коллекторами"));
+    }
+    if extra.iter().any(|(ek, _)| ek == k) {
+        return Err(format!("--label: дубликат метки «{k}»"));
+    }
+    extra.push((k.to_string(), v.to_string()));
+    Ok(())
 }
 
 fn main() {
@@ -133,7 +167,7 @@ fn main() {
     }
 
     let state: http::Shared = Arc::new(Mutex::new(Arc::new(String::from(
-        "# zoporter warming up: первый снимок будет готов после второго тика\n",
+        "# zoporter warming up: первый снимок собирается\n",
     ))));
     {
         let state = state.clone();
@@ -156,4 +190,37 @@ fn main() {
         });
     }
     http::serve(&args.listen, state);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn label_key_rules() {
+        assert!(valid_label_key("role2"));
+        assert!(valid_label_key("_rack"));
+        assert!(valid_label_key("Rack"));
+        assert!(!valid_label_key(""));
+        assert!(!valid_label_key("2nd"));
+        assert!(!valid_label_key("my-label"));
+        assert!(!valid_label_key("my label"));
+        assert!(!valid_label_key("метка"));
+    }
+
+    #[test]
+    fn add_label_accepts_and_rejects() {
+        let mut v = Vec::new();
+        add_label(&mut v, "rack=a1").unwrap();
+        add_label(&mut v, "zone=").unwrap(); // пустое значение допустимо
+        add_label(&mut v, "a=b=c").unwrap(); // '=' внутри значения
+        assert_eq!(v.len(), 3);
+        assert_eq!(v[2].1, "b=c");
+        assert!(add_label(&mut v, "rack=b2").is_err()); // дубликат
+        assert!(add_label(&mut v, "instance=x").is_err()); // зарезервирована
+        assert!(add_label(&mut v, "kind=x").is_err());
+        assert!(add_label(&mut v, "__name__=x").is_err());
+        assert!(add_label(&mut v, "novalue").is_err());
+        assert!(add_label(&mut v, "=v").is_err());
+    }
 }

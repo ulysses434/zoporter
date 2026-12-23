@@ -29,8 +29,7 @@ pub fn read_str(path: &str) -> Option<String> {
 
 pub fn read_u64(path: &str) -> Option<u64> {
     read_str(path).and_then(|s| {
-        s.trim()
-            .split_whitespace()
+        s.split_whitespace()
             .next()
             .and_then(|t| t.parse::<u64>().ok())
     })
@@ -38,8 +37,7 @@ pub fn read_u64(path: &str) -> Option<u64> {
 
 pub fn read_i64(path: &str) -> Option<i64> {
     read_str(path).and_then(|s| {
-        s.trim()
-            .split_whitespace()
+        s.split_whitespace()
             .next()
             .and_then(|t| t.parse::<i64>().ok())
     })
@@ -126,4 +124,57 @@ pub fn mtype(out: &mut String, name: &str, kind: &str) {
     out.push(' ');
     out.push_str(kind);
     out.push('\n');
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fmt_values() {
+        assert_eq!(fmt_f64(0.0), "0");
+        assert_eq!(fmt_f64(3.0), "3");
+        assert_eq!(fmt_f64(-42.0), "-42");
+        assert_eq!(fmt_f64(1.0 / 3.0), "0.3333");
+        assert_eq!(fmt_f64(0.000123), "0.000123");
+        assert_eq!(fmt_f64(123.456789), "123.4568");
+        assert_eq!(fmt_f64(f64::NAN), "NaN");
+        assert_eq!(fmt_f64(f64::INFINITY), "+Inf");
+        assert_eq!(fmt_f64(f64::NEG_INFINITY), "-Inf");
+        // Prometheus не любит экспоненту — больших чисел её быть не должно
+        let big = fmt_f64(1e20);
+        assert!(!big.contains('e'), "{big}");
+        assert_eq!(big, "100000000000000000000.0000");
+    }
+
+    #[test]
+    fn escaping() {
+        assert_eq!(esc("simple"), "simple");
+        assert_eq!(esc("a b"), "a_b");
+        assert_eq!(esc("a\nb\rc\td"), "a_b_c_d");
+        assert_eq!(esc("say \"hi\""), "say_\\\"hi\\\"");
+        assert_eq!(esc("back\\slash"), "back\\\\slash");
+    }
+
+    #[test]
+    fn trailing_numbers() {
+        assert_eq!(trailing_num("hwmon7"), 7);
+        assert_eq!(trailing_num("temp12"), 12);
+        assert_eq!(trailing_num("policy0"), 0);
+        assert_eq!(trailing_num("coretemp"), 9_999);
+        assert_eq!(trailing_num(""), 9_999);
+        assert_eq!(trailing_num("hwmon99999999999999"), 9_999); // overflow -> sentinel
+    }
+
+    #[test]
+    fn metric_line_format() {
+        let ctx = Ctx { base: "instance=\"h1\"".into() };
+        let mut out = String::new();
+        metric(&mut out, &ctx, "zoporter_test", "", 1.5);
+        metric(&mut out, &ctx, "zoporter_test", "kind=\"x\"", 0.0);
+        assert_eq!(
+            out,
+            "zoporter_test{instance=\"h1\"} 1.5000\nzoporter_test{instance=\"h1\",kind=\"x\"} 0\n"
+        );
+    }
 }

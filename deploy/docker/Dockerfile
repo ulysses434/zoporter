@@ -2,7 +2,7 @@
 # Бинарь подготавливается рядом с Dockerfile (см. tools/make-image.sh):
 #   cargo build --release --target <triple>
 #   cp target/<triple>/release/zoporter deploy/docker/zoporter
-#   docker build -t zoporter:0.3.0 deploy/docker/
+#   docker build -t zoporter:0.5.0 deploy/docker/
 FROM scratch
 COPY zoporter /zoporter
 EXPOSE 5500

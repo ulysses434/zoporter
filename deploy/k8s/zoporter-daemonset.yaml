@@ -4,7 +4,7 @@
 # (для мультиарх-нод — manifest-list по тем же тегам).
 #
 # Быстрая проверка без registry:
-#   docker save zoporter:0.4.0 | <node> ctr -n k8s.io images import -
+#   docker save zoporter:0.5.0 | <node> ctr -n k8s.io images import -
 #
 # Скрейп (vmagent): role: pod + ниже аннотации, либо role: endpoints для Service.
 apiVersion: apps/v1
@@ -29,7 +29,7 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: zoporter
-          image: zoporter:0.4.0
+          image: zoporter:0.5.0
           imagePullPolicy: IfNotPresent
           args: ["--path-rootfs", "/host", "--listen", "0.0.0.0:5500"]
           ports:

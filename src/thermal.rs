@@ -126,3 +126,20 @@ pub fn collect(ctx: &Ctx, out: &mut String) {
     }
     let _ = found;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sentinel_filter() {
+        assert!(valid_mc(45_000)); // обычный датчик
+        assert!(valid_mc(-5_000));
+        assert!(valid_mc(99_999)); // hot-зона SBC
+        assert!(valid_mc(1_000_000)); // верхняя граница диапазона
+        assert!(!valid_mc(65_535_000)); // NVMe-сентинел «нет датчика»
+        assert!(!valid_mc(0x7FFF_FFFF));
+        assert!(!valid_mc(i64::MIN)); // trip_point «выключен»
+        assert!(!valid_mc(-100_001)); // за нижней границей
+    }
+}
