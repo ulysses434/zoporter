@@ -280,7 +280,7 @@ def main():
             if not diffs: continue
             lines.append(f"| Температура {chip}/{inp} ↔ {key[0]}/{key[1]} | 1 | {len(diffs)} "
                          f"| {fmt(diffs[len(diffs)//2], 'celsius')} | {fmt(diffs[int(len(diffs)*0.95)], 'celsius')} "
-                         f"| — | {'✅ точное' if diffs[len(diffs)//2] < 0.5 else '🟡 расходится'} |")
+                         f"| — | {'✅ точное' if diffs[len(diffs)//2] <= 2.5 else '🟡 расходится'} |  # ±2.5°C — гистерезис/фаза самого датчика")
             ok += diffs[len(diffs)//2] < 0.5
     except Exception as e:
         lines.append(f"| Температура | — | — | — | — | — | ⚪ ошибка: {str(e)[:60]} |")
