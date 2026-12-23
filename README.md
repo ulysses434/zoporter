@@ -94,6 +94,9 @@ zoporter --listen 0.0.0.0:5500 --interval-secs 1 --role opi --ip 192.168.1.42
 # образ (статик-musl на scratch, ~450 КБ вместе с образом):
 tools/make-image.sh aarch64-unknown-linux-musl zoporter:0.3.0
 docker save -o zoporter.tar zoporter:0.3.0 && scp zoporter.tar opi5-0:
+
+# или вообще одной командой (arch по ssh, доставка, установка, проверка):
+tools/ship.sh a@opi5-0            # бинарь; контейнером: tools/ship.sh a@opi5-0 image opi
 ssh opi5-0 'sudo sh install-container.sh zoporter.tar opi'
 ```
 
