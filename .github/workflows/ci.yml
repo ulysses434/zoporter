@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: fmt
+        run: cargo fmt --check
+      - name: test
+        run: cargo test --release
+      - name: clippy
+        run: cargo clippy --release --all-targets -- -D warnings
+      - name: build (host + musl)
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --release
+          cargo build --release --target x86_64-unknown-linux-musl
+
+  cross:
+    # мьasl-кросс через rust-lld (tools/lld-wrap.sh) — внешних тулчейнов не надо
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [aarch64-unknown-linux-musl, armv7-unknown-linux-musleabihf]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoporter-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/zoporter

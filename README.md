@@ -1,11 +1,43 @@
 # zoporter
 
-Лёгкий экспортёр метрик для зоопарка машин: Orange Pi (H3…RK3588), x86-серверы, десктопы.
-Pull-модель, полностью совместим с VictoriaMetrics / vmagent / Prometheus text format.
+**Lightweight metrics exporter for a fleet of Linux machines: SBCs (Orange Pi H3…RK3588),
+x86 servers, desktops.** Prometheus/VictoriaMetrics text format, pull model.
+Zero dependencies, one static binary, ~0.7 MiB RSS, container metrics without docker socket.
 
-**v0.2.0 — Linux.** Новое: usage реальных ФС (statvfs), флаги `--ip`/`--role`
-(метки `ip`/`host_role` в `zoporter_build_info` — для инвентарной таблицы парка).
-macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
+Лёгкий экспортёр метрик для парка машин. Один статический бинарь на Rust **без единой
+зависимости**: читает `/proc` и `/sys`, отдаёт `/metrics` в Prometheus-формате.
+Делает то, за чем обычно тащат связку node_exporter + cAdvisor (~80 МБ RAM), —
+за ~1 МБ и без единой привилегии.
+
+**v0.6.0 — Linux** (x86_64 / aarch64 / armv7). Поддержка macOS — в планах отдельным бэкендом.
+
+## Быстрый старт
+
+```sh
+# готовый статический бинарь — из Releases этого репозитория:
+wget https://github.com/ulysses434/zoporter/releases/latest/download/zoporter-x86_64-linux-musl -O /usr/local/bin/zoporter
+chmod +x /usr/local/bin/zoporter
+zoporter --once            # один снимок метрик в stdout — диагностика без сервера
+zoporter                   # :5500/metrics; дальше — vmagent/Prometheus + deploy/zoporter.service
+```
+
+Контейнером на хост-машину (метрики хоста из scratch-контейнера, non-root):
+`tools/make-image.sh && docker run -d -v /:/host:ro,rslave -p 5500:5500 zoporter:local --path-rootfs /host`.
+Kubernetes — `deploy/k8s/zoporter-daemonset.yaml` (DaemonSet, non-root, без capabilities).
+Пошаговая установка — **[INSTALL.md](INSTALL.md)**.
+
+## Измеренная себестоимость (домашний стенд, сутки под vmagent)
+
+| | zoporter | node_exporter | cAdvisor |
+|---|---|---|---|
+| RSS за 18 ч | **0.7 MiB** (0 утечек, 2 нити) | ~21 MiB | ~60 MiB, `privileged` |
+| payload на скрейп | **40 KB** / 427 серий | 107 KB | 218 KB |
+| CPU ядра | 0.3–0.7 % | ~9 % | ~3 % |
+| зависимости | **0 crates** | ~50 | ~80 |
+
+Паритет против node_exporter/cAdvisor на скрейпе 1 с: 42 пары точные, 0 расхождений —
+воспроизводимый харнесс сверки в `observability/` (`compare-exporters.py`, дашборды),
+сравнение с netdata/telegraf/glances — **[observability/bench/BENCH.md](observability/bench/BENCH.md)**.
 
 ## Зачем, если есть node_exporter
 
@@ -15,9 +47,17 @@ macOS-бэкенд (mach + SMC + sysinfo) — v1.1.
 - zoporter собирает метрики **внутренним тикером раз в 1 с** и отдаёт готовый снимок:
   скрейп не влияет на качество сэмплирования.
 - Сырые счётчики (для честного `rate()`) + производные за тик (для плавного графика) — рядом.
-- Статический бинарь ~0.5 МБ, RSS 2–4 МБ, 0 зависимостей, CPU ~0.2%.
-  Честный бенч против node_exporter/netdata/telegraf/glances/beszel —
-  в **[observability/bench/BENCH.md](observability/bench/BENCH.md)**.
+- Метрики контейнеров (cpu/mem/rss/psi/io/throttled/oom, pod-агрегаты k8s) — напрямую из
+  cgroup v2: без docker socket, без kubelet API, без привилегий. На SBC это замена cAdvisor.
+- Температуры с порогами crit/max, host PSI, TCP-деградация (ретраны, переполнение
+  accept-очереди), inode'ы — алерты, которых у базового набора exporters нет.
+- Статический бинарь <600 КБ, RSS 0.7 MiB, 0 зависимостей, CPU ~0.3%.
+
+## Безопасность
+
+Экспортёр не умеет TLS и аутентификации — это осознанный non-goal. Метрики содержат
+инвентарь машины (board, IP, пути монтирований, имена контейнеров): держите :5500
+в сегменте мониторинга или за reverse-proxy/CIDR-фильтром.
 
 ## Как устроен
 
