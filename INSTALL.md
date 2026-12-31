@@ -1,5 +1,25 @@
 # Установка zoporter — короткая инструкция
 
+## Вариант 0: универсальный установщик (Windows / Linux / macOS)
+
+Одна команда — сама определяет ОС и архитектуру, подбирает свободный порт
+(начиная с 5500), ставит сервис и проверяет `/healthz`. Подробно — **[README-INSTALL.md](README-INSTALL.md)**.
+
+```powershell
+# Windows (PowerShell от администратора), бинарь zoporter.exe рядом со скриптом:
+.\deploy\install.ps1                 # порт подберётся сам (5500, если занят — следующий)
+.\deploy\install.ps1 -Port 9285      # или задать порт явно
+```
+
+```sh
+# Linux / macOS (нужен PowerShell 7 — pwsh):
+sudo pwsh ./deploy/install.ps1 -Binary ./zoporter
+sudo pwsh ./deploy/install.ps1 -Binary ./zoporter -Port 9285 -Role server
+# или обёрткой:  sudo ./deploy/install.sh ./zoporter server
+```
+
+Удаление: `install.ps1 -Uninstall` (Windows) или `sudo pwsh ./deploy/install.ps1 -Uninstall` (Linux/macOS).
+
 ## Вариант A: одна машина, с готового бинаря (2 минуты)
 
 > Быстрее всего — прямо со сборочной машины одной командой:

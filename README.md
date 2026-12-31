@@ -25,6 +25,9 @@ zoporter                   # :5500/metrics; дальше — vmagent/Prometheus 
 `tools/make-image.sh && docker run -d -v /:/host:ro,rslave -p 5500:5500 zoporter:local --path-rootfs /host`.
 Kubernetes — `deploy/k8s/zoporter-daemonset.yaml` (DaemonSet, non-root, без capabilities).
 Пошаговая установка — **[INSTALL.md](INSTALL.md)**.
+Универсальный установщик для **Windows / Linux / macOS** с автоподбором свободного
+порта — **[README-INSTALL.md](README-INSTALL.md)**: `.\deploy\install.ps1` (Windows),
+`sudo pwsh ./deploy/install.ps1` (Linux/macOS).
 
 ## Измеренная себестоимость (домашний стенд, сутки под vmagent)
 
