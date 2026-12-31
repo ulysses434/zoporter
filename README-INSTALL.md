@@ -1,4 +1,4 @@
-# Установщик zoporter — универсальный, для Windows / Linux / macOS
+﻿# Установщик zoporter — универсальный, для Windows / Linux / macOS
 
 Один скрипт `deploy/install.ps1` (плюс тонкие обёртки `install.cmd` и `install.sh`)
 ставит **zoporter** как системный сервис на любой из трёх ОС:
@@ -253,3 +253,12 @@ cargo build --release --target aarch64-apple-darwin            # macOS Apple Sil
 - На Windows без прав администратора можно посмотреть план (`-DryRun`),
   но зарегистрировать задачу нельзя.
 - `install.cmd`/`install.sh` — тонкие обёртки; вся логика в `install.ps1`.
+
+> **Точность метрик в контейнере на Windows.** Если zoporter запущен в
+> Docker Desktop (WSL2), его --path-rootfs /host указывает на WSL2-машину,
+> а не на Windows: память/CPU будут показывать WSL2-VM (например, 15.5 GiB
+> вместо 32 GiB), а не физическую машину. Диск C: (через 9p) и метрики
+> контейнеров совпадают с Windows/docker stats. Подробности и замеры —
+> в [observability/TEST-STAND.md](observability/TEST-STAND.md), раздел
+> «Точность метрик».
+

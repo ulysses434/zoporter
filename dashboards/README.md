@@ -1,4 +1,4 @@
-# zoporter — готовые дашборды Grafana
+﻿# zoporter — готовые дашборды Grafana
 
 JSON-дашборды для метрик `zoporter_*`. Все запросы проверены на VictoriaMetrics
 стенда (`observability/TEST-STAND.md`). Источник данных — Prometheus-совместимый
@@ -6,6 +6,7 @@ JSON-дашборды для метрик `zoporter_*`. Все запросы п
 
 | Файл | UID | Назначение | Панелей |
 |---|---|---|---|
+| `zoporter-main.json` | `zp-main` | **главный** — всё на одном экране: сводка, хосты, CPU, load, память, диски, сеть, PSI, контейнеры, самодиагностика, точность | 21 |
 | `zoporter-overview.json` | `zp-overview` | обзор парка: таблица хостов, сводные CPU/RAM/диск/температура | 10 |
 | `zoporter-detail.json` | `zp-detail` | детальный хост (переменная `$instance`) | 14 |
 | `zoporter-containers.json` | `zp-containers` | контейнеры из cgroup v2 (zoporter_container_*) | 10 |
