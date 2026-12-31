@@ -1,0 +1,153 @@
+{
+  "uid": "zp-overview",
+  "title": "zoporter — обзор парка",
+  "description": "Сводка по всем машинам парка: CPU, RAM, load, диски, температуры и свежесть метрик. Один ряд на хост.",
+  "schemaVersion": 39,
+  "tags": ["zoporter", "overview"],
+  "time": { "from": "now-15m", "to": "now" },
+  "refresh": "5s",
+  "timezone": "",
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Хостов в парке",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "count(zoporter_build_info)", "instant": true }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "auto" },
+      "fieldConfig": { "defaults": { "unit": "none", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null } ] } }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "CPU max, %",
+      "gridPos": { "h": 4, "w": 5, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "max(avg by (instance) (zoporter_cpu_usage_pct))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "auto" },
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 90 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "RAM max, %",
+      "gridPos": { "h": 4, "w": 5, "x": 9, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "max(1 - zoporter_memory_bytes{kind=\"available\"} / on(instance) zoporter_memory_bytes{kind=\"total\"}) * 100" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "auto" },
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 80 }, { "color": "red", "value": 95 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Диск / max, %",
+      "gridPos": { "h": 4, "w": 5, "x": 14, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "max(zoporter_filesystem_used_ratio{mountpoint=\"/\"}) * 100" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "auto" },
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 80 }, { "color": "red", "value": 90 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Темп. max, °C",
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "max(zoporter_temperature_celsius)" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "auto" },
+      "fieldConfig": { "defaults": { "unit": "celsius", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 85 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Хосты: IP, CPU, RAM, load, диск, температура",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "label_replace(last_over_time(zoporter_build_info[5m]), \"__name__\", \"host_info\", \"instance\", \".+\")", "instant": true },
+        { "refId": "B", "expr": "label_replace(max by (instance) (zoporter_cpu_usage_pct), \"__name__\", \"cpu_pct\", \"instance\", \".+\")", "instant": true },
+        { "refId": "C", "expr": "label_replace(max by (instance) (1 - zoporter_memory_bytes{kind=\"available\"} / on(instance) zoporter_memory_bytes{kind=\"total\"}) * 100, \"__name__\", \"ram_pct\", \"instance\", \".+\")", "instant": true },
+        { "refId": "D", "expr": "label_replace(max by (instance) (zoporter_load_seconds{window=\"1m\", kind=\"kernel\"}), \"__name__\", \"la\", \"instance\", \".+\")", "instant": true },
+        { "refId": "E", "expr": "label_replace(max by (instance) (zoporter_filesystem_used_ratio{mountpoint=\"/\"}) * 100, \"__name__\", \"disk_pct\", \"instance\", \".+\")", "instant": true },
+        { "refId": "F", "expr": "label_replace(max by (instance) (zoporter_temperature_celsius), \"__name__\", \"temp_c\", \"instance\", \".+\")", "instant": true },
+        { "refId": "G", "expr": "label_replace(time() - max by (instance) (timestamp(zoporter_build_info)), \"__name__\", \"silent_sec\", \"instance\", \".+\")", "instant": true }
+      ],
+      "transformations": [
+        { "id": "merge", "options": {} },
+        { "id": "organize", "options": { "excludeByName": { "Time": true }, "renameByName": { "instance": "Хост", "ip": "IP", "board": "Плата", "host_role": "Роль", "version": "Версия", "cpu_pct": "CPU %", "ram_pct": "RAM %", "la": "Load 1m", "disk_pct": "Диск / %", "temp_c": "Темп °C", "silent_sec": "Молчит, с" } } }
+      ],
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto", "displayMode": "auto" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null } ] } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "CPU %" }, "properties": [ { "id": "unit", "value": "percent" } ] },
+          { "matcher": { "id": "byName", "options": "RAM %" }, "properties": [ { "id": "unit", "value": "percent" } ] },
+          { "matcher": { "id": "byName", "options": "Диск / %" }, "properties": [ { "id": "unit", "value": "percent" } ] },
+          { "matcher": { "id": "byName", "options": "Темп °C" }, "properties": [ { "id": "unit", "value": "celsius" } ] }
+        ]
+      },
+      "options": { "showHeader": true }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "CPU usage % (по хостам)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "avg by (instance) (zoporter_cpu_usage_pct)", "legendFormat": "{{instance}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "custom": { "drawStyle": "line", "lineInterpolation": "linear", "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Память доступно, %",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "(zoporter_memory_bytes{kind=\"available\"} / on(instance) zoporter_memory_bytes{kind=\"total\"}) * 100", "legendFormat": "{{instance}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Load 1m (kernel) по хостам",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "max by (instance) (zoporter_load_seconds{window=\"1m\", kind=\"kernel\"})", "legendFormat": "{{instance}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Диск / занято, %",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "max by (instance) (zoporter_filesystem_used_ratio{mountpoint=\"/\"}) * 100", "legendFormat": "{{instance}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    }
+  ],
+  "templating": { "list": [] }
+}

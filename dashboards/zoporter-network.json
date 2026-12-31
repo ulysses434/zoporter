@@ -1,0 +1,117 @@
+{
+  "uid": "zp-network",
+  "title": "zoporter — сеть и TCP/UDP",
+  "description": "Сетевые счётчики: трафик по интерфейсам, ошибки/дропы и деградация TCP/UDP из /proc/net (snmp).",
+  "schemaVersion": 39,
+  "tags": ["zoporter", "network"],
+  "time": { "from": "now-15m", "to": "now" },
+  "refresh": "5s",
+  "timezone": "",
+  "editable": true,
+  "graphTooltip": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "type": "query",
+        "label": "Машина",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(zoporter_build_info, instance)",
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Трафик: байты/с по интерфейсам",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "zoporter_net_bytes_per_sec{instance=~\"$instance\"}", "legendFormat": "{{instance}} {{device}} {{direction}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Ошибки и дропы пакетов (rate)",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "rate(zoporter_net_errs_total{instance=~\"$instance\"}[1m])", "legendFormat": "errs {{instance}} {{device}} {{direction}}" },
+        { "refId": "B", "expr": "rate(zoporter_net_drops_total{instance=~\"$instance\"}[1m])", "legendFormat": "drops {{instance}} {{device}} {{direction}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "pps", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "TCP: retransmits, timeouts, listen overflows (rate)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "rate(zoporter_net_tcp_retrans_segs_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} retrans" },
+        { "refId": "B", "expr": "rate(zoporter_net_tcp_timeouts_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} timeouts" },
+        { "refId": "C", "expr": "rate(zoporter_net_tcp_listen_overflows_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} listen overflow" },
+        { "refId": "D", "expr": "rate(zoporter_net_tcp_listen_drops_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} listen drop" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "TCP: established и активные открытия",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "zoporter_net_tcp_established{instance=~\"$instance\"}", "legendFormat": "{{instance}} established" },
+        { "refId": "B", "expr": "rate(zoporter_net_tcp_active_opens_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} active opens/s" },
+        { "refId": "C", "expr": "rate(zoporter_net_tcp_passive_opens_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} passive opens/s" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "UDP: ошибки (rate)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 18 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "rate(zoporter_net_udp_in_errors_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} in_errors" },
+        { "refId": "B", "expr": "rate(zoporter_net_udp_rcvbuf_errors_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} rcvbuf" },
+        { "refId": "C", "expr": "rate(zoporter_net_udp_sndbuf_errors_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} sndbuf" },
+        { "refId": "D", "expr": "rate(zoporter_net_udp_no_ports_total{instance=~\"$instance\"}[1m])", "legendFormat": "{{instance}} no_ports" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "TCP/UDP: текущие значения",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 18 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "zoporter_net_tcp_established{instance=~\"$instance\"}", "instant": true },
+        { "refId": "B", "expr": "zoporter_net_tcp_retrans_segs_total{instance=~\"$instance\"}", "instant": true },
+        { "refId": "C", "expr": "zoporter_net_tcp_timeouts_total{instance=~\"$instance\"}", "instant": true },
+        { "refId": "D", "expr": "zoporter_net_udp_in_datagrams_total{instance=~\"$instance\"}", "instant": true }
+      ],
+      "transformations": [
+        { "id": "merge", "options": {} },
+        { "id": "organize", "options": { "excludeByName": { "Time": true, "job": true, "park": true }, "renameByName": { "instance": "Хост", "Value": "Значение" } } }
+      ],
+      "fieldConfig": { "defaults": { "custom": { "align": "auto", "displayMode": "auto" } }, "overrides": [] },
+      "options": { "showHeader": true }
+    }
+  ]
+}

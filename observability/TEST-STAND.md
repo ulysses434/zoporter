@@ -1,0 +1,88 @@
+# Тестовый стенд: VictoriaMetrics + vmagent + zoporter + Grafana
+
+Мониторинг хоста (Windows + Docker Desktop) в контейнерах:
+
+```
+zoporter :5500  ──┐
+                  ├─► vmagent :8429 ──► VictoriaMetrics :8428 ──► Grafana :8081
+cadvisor :8080 ───┘       (скрейп 1s)        (хранение 30d)        (дашборды)
+```
+
+| Сервис | Контейнер | Порт | Что делает |
+|---|---|---|---|
+| zoporter | `zt-zoporter` | 5500 | экспортёр метрик хоста (`--path-rootfs /host`) |
+| vmagent | `zt-vmagent` | 8429 | скрейпит zoporter (1s) и cadvisor (5s), пишет в VM |
+| VictoriaMetrics | `zt-victoria` | 8428 | хранилище (30 дней) |
+| Grafana | `zt-grafana` | 8081 | дашборды (admin/admin, анонимный доступ тоже включён) |
+| cAdvisor | `zt-cadvisor` | 8088 | метрики контейнеров (для сравнения) |
+
+## Запуск
+
+```powershell
+# 1. образ zoporter (статический musl-бинарь, см. tools/make-image.sh; без Rust можно собрать в контейнере rust:1-slim)
+docker build -t zoporter:local deploy/docker
+
+# 2. весь стенд
+docker compose -f observability/docker-compose.yml up -d
+
+# 3. проверить
+curl http://127.0.0.1:5500/healthz
+curl http://127.0.0.1:8428/api/v1/query?query=count({job="zoporter"})
+```
+
+Открыть в браузере:
+
+- Grafana: <http://127.0.0.1:8081> (admin / admin или анонимно)
+- VictoriaMetrics: <http://127.0.0.1:8428/vmui>
+- vmagent targets: <http://127.0.0.1:8429/targets>
+
+Остановить: `docker compose -f observability/docker-compose.yml down`
+(с данными — `... down -v`).
+
+## Что скрейпится
+
+`observability/scrape.yml`:
+
+- `zoporter` — `zoporter:5500`, интервал 1s. Метка `instance` берётся из
+  `exported_instance` (имя хоста из самого экспортёра), а не из адреса контейнера.
+- `cadvisor` — `cadvisor:8080`, интервал 5s.
+
+## Дашборды
+
+Готовые JSON-дашборды лежат в [`dashboards/`](../dashboards/):
+
+| Файл | UID | Что показывает |
+|---|---|---|
+| [zoporter-overview.json](../dashboards/zoporter-overview.json) | `zp-overview` | обзор парка: таблица хостов + сводные CPU/RAM/диск/температура |
+| [zoporter-detail.json](../dashboards/zoporter-detail.json) | `zp-detail` | детальный хост: CPU по ядрам, load, память, диски, сеть, PSI, самодиагностика |
+| [zoporter-containers.json](../dashboards/zoporter-containers.json) | `zp-containers` | контейнеры из cgroup v2: CPU, память, IO, PSI, OOM, throttling |
+| [zoporter-network.json](../dashboards/zoporter-network.json) | `zp-network` | сеть и TCP/UDP: трафик, ошибки, ретраны, переполнения |
+
+Плюс штатные `observability/grafana/provisioning/dashboards/zoporter/`
+(`zoporter`, `zoporter-hosts`, `zoporter-parity`) подключаются provisioning-ом.
+
+### Импорт дашборда
+
+Через API:
+
+```powershell
+$json = Get-Content dashboards/zoporter-overview.json -Raw
+$body = '{"dashboard":' + $json + ',"overwrite":true}'
+Invoke-RestMethod -Uri http://127.0.0.1:8081/api/dashboards/db -Method Post `
+  -Body $body -ContentType 'application/json'
+```
+
+Или вручную: Grafana → Dashboards → New → Import → загрузить JSON.
+
+## Особенности
+
+- **Windows-хост**: монтирование `- /:/host:ro` работает, а `rslave`/`rshared`
+  Docker Desktop не поддерживает — в compose используется просто `:ro`.
+- `zoporter` собирается как статический musl-бинарь: gnu-сборка на `scratch`
+  не запускается (нужны `libc`/`libgcc`). Для `tools/make-image.sh` нужен
+  rustc и таргет `x86_64-unknown-linux-musl`.
+- `node-exporter` из стенда убран: он требует `network_mode: host` и
+  `pid: host` с host-монтированием, что в Docker Desktop на Windows даёт
+  ошибку монтирования. Паритет-дашборд `zoporter-parity` будет частично
+  пуст — это нормально.
+- `cadvisor` требует `privileged` и `/dev/kmsg`; в Docker Desktop работает.
